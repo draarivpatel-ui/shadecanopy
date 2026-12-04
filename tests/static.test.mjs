@@ -127,12 +127,13 @@ test("HTML uses one local stylesheet", () => {
   assert.ok(links[0].includes('href="styles.css"'));
 });
 
-// The only absolute URLs allowed in the page shell are the two first-party social preview image tags.
+// The only absolute URLs allowed in the page shell are first-party Open Graph and Twitter social metadata tags.
 const socialImageTags = /<meta (?:property="og:image"|name="twitter:image") content="https:\/\/aariv\.xyz\/shadecanopy\/docs\/preview-desktop\.png">/g;
+const firstPartySocialUrlTags = /<meta (?:property="og:(?:image|url)"|name="twitter:image") content="https:\/\/aariv\.xyz\/shadecanopy(?:\/[^"]*)?">/g;
 
 test("HTML and CSS contain no external HTTP resource references", () => {
   assert.equal((html.match(socialImageTags) || []).length, 2, "social image tags must use the first-party preview PNG");
-  assert.equal(/https?:\/\//i.test(html.replace(socialImageTags, "")), false);
+  assert.equal(/https?:\/\//i.test(html.replace(firstPartySocialUrlTags, "")), false);
   assert.equal(/https?:\/\//i.test(css), false);
 });
 
