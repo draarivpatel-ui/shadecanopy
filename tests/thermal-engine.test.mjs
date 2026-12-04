@@ -21,6 +21,10 @@ import {
 
 const preset = SCENARIOS["heatwave-school-corridor"];
 
+function assertClose(actual, expected, tolerance, label) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected}, got ${actual}`);
+}
+
 test("grid has the required 8 columns", () => {
   assert.equal(GRID_COLUMNS, 8);
 });
@@ -82,6 +86,7 @@ for (const key of INTERVENTION_KEYS) {
     assert.ok(intervention.annualWaterMaintenanceCostDollars >= 0);
     assert.ok(intervention.waterLitersPerYear >= 0);
     assert.ok(intervention.albedo >= 0 && intervention.albedo <= 1);
+    assert.ok(intervention.coverageFraction >= 0 && intervention.coverageFraction <= 1);
     assert.ok(intervention.canopyTransmittance >= 0 && intervention.canopyTransmittance <= 1);
     assert.ok(intervention.evapotranspirationCoolingWm2 >= 0);
     assert.ok(intervention.co2eSequestration10yrKg >= 0);
@@ -221,6 +226,109 @@ test("bioswale lowers schoolyard surface temperature", () => {
   const swale = computeCellThermalState(cell, preset, "permeable-bioswale");
   assert.ok(swale.surfaceTemperatureF < base.surfaceTemperatureF);
 });
+
+const coverageRegressionCases = [
+  {
+    name: "native shade tree",
+    cellId: "r2c1",
+    interventionKey: "native-shade-tree",
+    coverageFraction: 0.48,
+    cellAverageTransmittance: 0.6256,
+    cellAverageEvapotranspirationWm2: 46.68,
+    effectiveInterventionEvapotranspirationWm2: 31.68,
+    surfaceTemperatureF: 125.764039,
+    meanRadiantDropF: 11.663334,
+    wbgtDropF: 2.212012,
+    heatStressDropHours: 1.359479
+  },
+  {
+    name: "high albedo cool pavement",
+    cellId: "r1c0",
+    interventionKey: "high-albedo-cool-pavement",
+    coverageFraction: 0.78,
+    cellAverageTransmittance: 1,
+    cellAverageEvapotranspirationWm2: 2,
+    effectiveInterventionEvapotranspirationWm2: 0,
+    surfaceTemperatureF: 136.031918,
+    meanRadiantDropF: 11.937366,
+    wbgtDropF: 2.263983,
+    heatStressDropHours: 1.16235
+  },
+  {
+    name: "permeable bioswale",
+    cellId: "r2c1",
+    interventionKey: "permeable-bioswale",
+    coverageFraction: 0.42,
+    cellAverageTransmittance: 0.9706,
+    cellAverageEvapotranspirationWm2: 35.16,
+    effectiveInterventionEvapotranspirationWm2: 20.16,
+    surfaceTemperatureF: 141.113651,
+    meanRadiantDropF: 2.76056,
+    wbgtDropF: 0.523554,
+    heatStressDropHours: 0.27367
+  },
+  {
+    name: "shade sail canopy",
+    cellId: "r0c5",
+    interventionKey: "shade-sail-canopy",
+    coverageFraction: 0.38,
+    cellAverageTransmittance: 0.6808,
+    cellAverageEvapotranspirationWm2: 4,
+    effectiveInterventionEvapotranspirationWm2: 0,
+    surfaceTemperatureF: 133.037235,
+    meanRadiantDropF: 10.253733,
+    wbgtDropF: 1.944673,
+    heatStressDropHours: 1.169177
+  }
+];
+
+for (const testCase of coverageRegressionCases) {
+  test(`${testCase.name} uses coverage-weighted cell-average physics`, () => {
+    const cell = getCellById(testCase.cellId);
+    const base = computeCellThermalState(cell, preset, null);
+    const treated = computeCellThermalState(cell, preset, testCase.interventionKey);
+    assertClose(treated.coverageFraction, testCase.coverageFraction, 1e-12, "coverage fraction");
+    assertClose(treated.canopyTransmittance, testCase.cellAverageTransmittance, 1e-12, "cell-average canopy transmittance");
+    assertClose(treated.evapotranspirationWm2, testCase.cellAverageEvapotranspirationWm2, 1e-12, "cell-average evapotranspiration");
+    assertClose(treated.effectiveCanopyTransmittance, testCase.cellAverageTransmittance, 1e-12, "effective canopy transmittance");
+    assertClose(treated.effectiveEvapotranspirationCoolingWm2, testCase.effectiveInterventionEvapotranspirationWm2, 1e-12, "effective intervention evapotranspiration");
+    assertClose(treated.surfaceTemperatureF, testCase.surfaceTemperatureF, 1e-6, "coverage-weighted surface temperature");
+    assertClose(base.meanRadiantTemperatureF - treated.meanRadiantTemperatureF, testCase.meanRadiantDropF, 1e-6, "coverage-weighted MRT drop");
+    assertClose(base.wetBulbGlobeTemperatureF - treated.wetBulbGlobeTemperatureF, testCase.wbgtDropF, 1e-6, "coverage-weighted WBGT drop");
+    assertClose(base.heatStressHours - treated.heatStressHours, testCase.heatStressDropHours, 1e-6, "coverage-weighted heat-stress reduction");
+  });
+
+  test(`${testCase.name} area weights treated and untreated microstates`, () => {
+    const cell = getCellById(testCase.cellId);
+    const treated = computeCellThermalState(cell, preset, testCase.interventionKey);
+    const coverage = treated.coverageFraction;
+    const untreated = 1 - coverage;
+    assertClose(
+      treated.surfaceTemperatureF,
+      untreated * treated.untreatedSurfaceTemperatureF + coverage * treated.treatedSurfaceTemperatureF,
+      1e-12,
+      "surface area weighting"
+    );
+    assertClose(
+      treated.meanRadiantTemperatureF,
+      untreated * treated.untreatedMeanRadiantTemperatureF + coverage * treated.treatedMeanRadiantTemperatureF,
+      1e-12,
+      "MRT area weighting"
+    );
+    assertClose(
+      treated.wetBulbGlobeTemperatureF,
+      untreated * treated.untreatedWetBulbGlobeTemperatureF + coverage * treated.treatedWetBulbGlobeTemperatureF,
+      1e-12,
+      "WBGT area weighting"
+    );
+    assertClose(
+      treated.heatStressHours,
+      untreated * treated.untreatedHeatStressHours + coverage * treated.treatedHeatStressHours,
+      1e-12,
+      "heat-stress area weighting"
+    );
+  });
+}
 
 test("shade coverage is capped at available walkway area", () => {
   const cell = getCellById("r0c5");

@@ -17,9 +17,15 @@ const submission = readFileSync(join(root, "EARTH_PRIZE_SUBMISSION.md"), "utf8")
 const license = readFileSync(join(root, "LICENSE"), "utf8");
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
+const excludedDirectoryNames = new Set([".git", "node_modules"]);
+const excludedFileNames = new Set([".DS_Store"]);
+
 function projectFiles(directory = root) {
   const files = [];
   for (const entry of readdirSync(directory)) {
+    if (excludedDirectoryNames.has(entry) || excludedFileNames.has(entry)) {
+      continue;
+    }
     const path = join(directory, entry);
     if (statSync(path).isDirectory()) {
       files.push(...projectFiles(path));
@@ -241,19 +247,28 @@ test("submission includes the closing date", () => {
   assert.ok(submission.includes("January 31, 2027"));
 });
 
-test("submission includes the live demo placeholder", () => {
+test("submission labels the demo placeholder as unverified", () => {
   assert.ok(submission.includes("https://aariv.xyz/shadecanopy/"));
+  assert.ok(submission.includes("unverified placeholder"));
 });
 
-for (const section of ["Environmental problem", "Scientific solution", "Quantified modelled impact", "Scalability and open-source equity", "Honest synthetic-model disclosure", "Required AI disclosure"]) {
+for (const section of ["Use boundary", "The Problem", "Dig Deeper - Problem Discovery", "Your Idea", "Create", "Validate Your Solution", "Implementation and Funding", "The Pitch", "Verified simulator reference facts", "Required real-world evidence checklist"]) {
   test(`submission includes section: ${section}`, () => {
     assert.ok(submission.toLowerCase().includes(section.toLowerCase()));
   });
 }
 
-test("submission never claims live satellite or sensor measurements", () => {
-  assert.ok(submission.includes("does not use live satellite imagery"));
-  assert.ok(submission.includes("real-time sensor networks"));
+test("submission uses blank student-authored writing prompts", () => {
+  const promptCount = (submission.match(/\[AARIV TO WRITE IN OWN WORDS:/g) || []).length;
+  assert.ok(promptCount >= 15, `expected at least 15 student writing prompts, found ${promptCount}`);
+  assert.ok(submission.includes("[blank]"));
+  assert.equal(submission.includes("Paste-ready contest brief"), false);
+});
+
+test("submission frames simulator output as modelled rather than measured evidence", () => {
+  assert.ok(submission.includes("not real-world evidence"));
+  assert.ok(submission.includes("not measured city results"));
+  assert.ok(submission.includes("not measured exposure"));
 });
 
 test("license is the MIT license", () => {
@@ -274,10 +289,18 @@ test("project files contain no emoji pictographs", () => {
   }
 });
 
-test("source files use only ASCII characters in the browser interface", () => {
-  for (const file of ["index.html", "styles.css", "src/app.js"]) {
-    const contents = readFileSync(join(root, file), "utf8");
-    assert.equal(/[^\x00-\x7F]/.test(contents), false, file);
+test("project files use only ASCII characters", () => {
+  for (const file of projectFiles()) {
+    const contents = readFileSync(file, "utf8");
+    assert.equal(/[^\x00-\x7F]/.test(contents), false, relative(root, file));
+  }
+});
+
+test("project files contain no CDN asset URLs", () => {
+  const cdnPattern = /https?:\/\/(?:www\.)?(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/i;
+  for (const file of projectFiles()) {
+    const contents = readFileSync(file, "utf8");
+    assert.equal(cdnPattern.test(contents), false, relative(root, file));
   }
 });
 

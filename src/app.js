@@ -296,7 +296,7 @@ function renderMetrics() {
   text(elements["metric-heat"], `${formatOne(impact.heatStressHoursAvoided)} person-hour index units`);
   text(
     elements["metric-water"],
-    impact.waterEfficiencyHoursPer1000L === null ? "No irrigation water" : `${formatTwo(impact.waterEfficiencyHoursPer1000L)} h per 1000 L`
+    impact.perEventWaterScreeningQuotient === null ? "No irrigation water" : `${formatTwo(impact.perEventWaterScreeningQuotient)} index units per 1000 L/year`
   );
 }
 
@@ -439,7 +439,7 @@ function updateProofCard() {
     `${formatTwo(simulation.baseline.shadedWalkwayCoveragePercent)}% to ${formatTwo(simulation.plan.shadedWalkwayCoveragePercent)}%, up ${formatTwo(impact.shadedWalkwayCoveragePointIncrease)} pts`
   );
   text(elements["proof-heat"], `${formatTwo(impact.heatStressHoursAvoided)} pedestrian-weighted hours`);
-  text(elements["proof-water"], `${formatTwo(impact.waterEfficiencyHoursPer1000L)} h per 1000 L`);
+  text(elements["proof-water"], `${formatTwo(impact.perEventWaterScreeningQuotient)} index units per 1000 L/year`);
   text(elements["proof-verification"], verified ? "PASS" : "FAIL");
   text(elements["proof-digest"], auditPack.sha256);
   text(

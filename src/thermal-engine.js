@@ -1,4 +1,4 @@
-export const MODEL_VERSION = "shadecanopy-thermal-1.0.0";
+export const MODEL_VERSION = "shadecanopy-thermal-1.1.0";
 export const GRID_COLUMNS = 8;
 export const GRID_ROWS = 6;
 export const CELL_AREA_M2 = 900;
@@ -324,30 +324,9 @@ export function normalizePlacements(placements = {}) {
   return normalized;
 }
 
-export function computeCellThermalState(cellInput, scenarioInput, interventionKey = null) {
-  const cell = typeof cellInput === "string" ? getCellById(cellInput) : cellInput;
-  if (!cell || !LAND_USES[cell.landUseKey]) {
-    throw new Error("A valid neighborhood grid cell is required");
-  }
-  const scenario = normalizeScenario(scenarioInput);
-  const landUse = LAND_USES[cell.landUseKey];
-  const intervention = interventionKey ? INTERVENTIONS[interventionKey] : null;
-  if (interventionKey && !intervention) {
-    throw new Error(`Unknown intervention ${String(interventionKey)}`);
-  }
-  if (intervention && !isInterventionCompatible(cell, intervention.key)) {
-    throw new Error(`${intervention.label} is not compatible with ${cell.landUseLabel}`);
-  }
-
-  const coverageFraction = intervention ? intervention.coverageFraction : 0;
-  const effectiveAlbedo = intervention
-    ? landUse.baseAlbedo * (1 - coverageFraction) + intervention.albedo * coverageFraction
-    : landUse.baseAlbedo;
-  const canopyTransmittance = intervention ? intervention.canopyTransmittance : 1;
-  const solarExposureFactor = Number.isFinite(cell.solarExposureFactor) ? cell.solarExposureFactor : 1;
+function computeSurfaceEnergyBalance({ scenario, landUse, solarExposureFactor, albedo, canopyTransmittance, evapotranspirationWm2 }) {
   const transmittedSolarWm2 = scenario.solarIrradianceWm2 * solarExposureFactor * canopyTransmittance;
-  const absorbedSolarWm2 = transmittedSolarWm2 * (1 - effectiveAlbedo);
-  const evapotranspirationWm2 = landUse.evapotranspirationWm2 + (intervention ? intervention.evapotranspirationCoolingWm2 : 0);
+  const absorbedSolarWm2 = transmittedSolarWm2 * (1 - albedo);
   const convectiveCoefficientWm2K = 13 + 5.2 * scenario.windSpeedMps;
   const radiativeCoefficientWm2K = 5.8 * (landUse.emissivity / 0.94);
   const exchangeCoefficientWm2K = convectiveCoefficientWm2K + radiativeCoefficientWm2K;
@@ -365,16 +344,8 @@ export function computeCellThermalState(cellInput, scenarioInput, interventionKe
   const wetBulbGlobeTemperatureF = 0.7 * wetBulbF + 0.2 * globeTemperatureF + 0.1 * scenario.airTemperatureF;
   const stressFraction = clamp((wetBulbGlobeTemperatureF - HEAT_STRESS_THRESHOLD_WBGT_F) / 10, 0, 1);
   const heatStressHours = scenario.sunlitHours * Math.pow(stressFraction, 0.65);
-  const shadedWalkwayM2 = Math.min(
-    cell.walkwayAreaM2,
-    landUse.existingShadeM2 + (intervention ? intervention.shadeCoverageM2 : 0)
-  );
 
   return Object.freeze({
-    cellId: cell.id,
-    interventionKey: intervention ? intervention.key : null,
-    effectiveAlbedo,
-    canopyTransmittance,
     transmittedSolarWm2,
     absorbedSolarWm2,
     evapotranspirationWm2,
@@ -383,6 +354,92 @@ export function computeCellThermalState(cellInput, scenarioInput, interventionKe
     meanRadiantTemperatureF,
     globeTemperatureF,
     wetBulbTemperatureF: wetBulbF,
+    wetBulbGlobeTemperatureF,
+    heatStressHours
+  });
+}
+
+export function computeCellThermalState(cellInput, scenarioInput, interventionKey = null) {
+  const cell = typeof cellInput === "string" ? getCellById(cellInput) : cellInput;
+  if (!cell || !LAND_USES[cell.landUseKey]) {
+    throw new Error("A valid neighborhood grid cell is required");
+  }
+  const scenario = normalizeScenario(scenarioInput);
+  const landUse = LAND_USES[cell.landUseKey];
+  const intervention = interventionKey ? INTERVENTIONS[interventionKey] : null;
+  if (interventionKey && !intervention) {
+    throw new Error(`Unknown intervention ${String(interventionKey)}`);
+  }
+  if (intervention && !isInterventionCompatible(cell, intervention.key)) {
+    throw new Error(`${intervention.label} is not compatible with ${cell.landUseLabel}`);
+  }
+
+  const coverageFraction = intervention ? intervention.coverageFraction : 0;
+  const untreatedFraction = 1 - coverageFraction;
+  const solarExposureFactor = Number.isFinite(cell.solarExposureFactor) ? cell.solarExposureFactor : 1;
+  const untreatedState = computeSurfaceEnergyBalance({
+    scenario,
+    landUse,
+    solarExposureFactor,
+    albedo: landUse.baseAlbedo,
+    canopyTransmittance: 1,
+    evapotranspirationWm2: landUse.evapotranspirationWm2
+  });
+  const treatedState = intervention ? computeSurfaceEnergyBalance({
+    scenario,
+    landUse,
+    solarExposureFactor,
+    albedo: intervention.albedo,
+    canopyTransmittance: intervention.canopyTransmittance,
+    evapotranspirationWm2: landUse.evapotranspirationWm2 + intervention.evapotranspirationCoolingWm2
+  }) : untreatedState;
+  const areaWeighted = (untreatedValue, treatedValue) => untreatedValue * untreatedFraction + treatedValue * coverageFraction;
+
+  const effectiveAlbedo = areaWeighted(landUse.baseAlbedo, intervention ? intervention.albedo : landUse.baseAlbedo);
+  const canopyTransmittance = areaWeighted(1, intervention ? intervention.canopyTransmittance : 1);
+  const transmittedSolarWm2 = areaWeighted(untreatedState.transmittedSolarWm2, treatedState.transmittedSolarWm2);
+  const absorbedSolarWm2 = areaWeighted(untreatedState.absorbedSolarWm2, treatedState.absorbedSolarWm2);
+  const evapotranspirationWm2 = areaWeighted(
+    landUse.evapotranspirationWm2,
+    intervention ? landUse.evapotranspirationWm2 + intervention.evapotranspirationCoolingWm2 : landUse.evapotranspirationWm2
+  );
+  const netSurfaceHeatingWm2 = areaWeighted(untreatedState.netSurfaceHeatingWm2, treatedState.netSurfaceHeatingWm2);
+  const surfaceTemperatureF = areaWeighted(untreatedState.surfaceTemperatureF, treatedState.surfaceTemperatureF);
+  const meanRadiantTemperatureF = areaWeighted(untreatedState.meanRadiantTemperatureF, treatedState.meanRadiantTemperatureF);
+  const globeTemperatureF = areaWeighted(untreatedState.globeTemperatureF, treatedState.globeTemperatureF);
+  const wetBulbGlobeTemperatureF = areaWeighted(untreatedState.wetBulbGlobeTemperatureF, treatedState.wetBulbGlobeTemperatureF);
+  const heatStressHours = areaWeighted(untreatedState.heatStressHours, treatedState.heatStressHours);
+  const shadedWalkwayM2 = Math.min(
+    cell.walkwayAreaM2,
+    landUse.existingShadeM2 + (intervention ? intervention.shadeCoverageM2 : 0)
+  );
+
+  return Object.freeze({
+    cellId: cell.id,
+    interventionKey: intervention ? intervention.key : null,
+    coverageFraction,
+    treatedAreaM2: cell.areaM2 * coverageFraction,
+    untreatedAreaM2: cell.areaM2 * untreatedFraction,
+    effectiveAlbedo,
+    canopyTransmittance,
+    effectiveCanopyTransmittance: canopyTransmittance,
+    effectiveEvapotranspirationCoolingWm2: intervention ? coverageFraction * intervention.evapotranspirationCoolingWm2 : 0,
+    untreatedSurfaceTemperatureF: untreatedState.surfaceTemperatureF,
+    treatedSurfaceTemperatureF: intervention ? treatedState.surfaceTemperatureF : null,
+    untreatedMeanRadiantTemperatureF: untreatedState.meanRadiantTemperatureF,
+    treatedMeanRadiantTemperatureF: intervention ? treatedState.meanRadiantTemperatureF : null,
+    untreatedWetBulbGlobeTemperatureF: untreatedState.wetBulbGlobeTemperatureF,
+    treatedWetBulbGlobeTemperatureF: intervention ? treatedState.wetBulbGlobeTemperatureF : null,
+    untreatedHeatStressHours: untreatedState.heatStressHours,
+    treatedHeatStressHours: intervention ? treatedState.heatStressHours : null,
+    transmittedSolarWm2,
+    absorbedSolarWm2,
+    evapotranspirationWm2,
+    netSurfaceHeatingWm2,
+    surfaceTemperatureF,
+    meanRadiantTemperatureF,
+    globeTemperatureF,
+    wetBulbTemperatureF: untreatedState.wetBulbTemperatureF,
     wetBulbGlobeTemperatureF,
     heatStressHours,
     shadedWalkwayM2,
@@ -481,7 +538,7 @@ export function simulateNeighborhood(scenarioInput = SCENARIOS["heatwave-school-
     heatStressHoursAvoided,
     shadedWalkwayCoveragePointIncrease: plan.shadedWalkwayCoveragePercent - baseline.shadedWalkwayCoveragePercent,
     priorityShadedWalkwayCoveragePointIncrease: plan.priorityShadedWalkwayCoveragePercent - baseline.priorityShadedWalkwayCoveragePercent,
-    waterEfficiencyHoursPer1000L: plan.waterLitersPerYear > 0 ? heatStressHoursAvoided / (plan.waterLitersPerYear / 1000) : null,
+    perEventWaterScreeningQuotient: plan.waterLitersPerYear > 0 ? heatStressHoursAvoided / (plan.waterLitersPerYear / 1000) : null,
     capitalCostDollars: plan.capitalCostDollars,
     co2eSequestration10yrKg: plan.co2eSequestration10yrKg
   });
@@ -498,10 +555,14 @@ export function simulateNeighborhood(scenarioInput = SCENARIOS["heatwave-school-
       "Synthetic illustrative neighborhood blocks, not a live satellite or sensor feed.",
       "Each cell represents a 30 m by 30 m planning block with homogeneous dominant land cover.",
       "A deterministic solar exposure factor represents illustrative building shading and orientation differences.",
-      "Intervention thermal effects are planning-block equivalent estimates for the treated exposure zone, not spatially resolved CFD or parcel-scale canopy simulations.",
+      "Intervention thermal parameters apply only to the treated area fraction; effective canopy transmittance is (1 - coverage fraction) + coverage fraction x canopy transmittance, and effective intervention evapotranspiration cooling is coverage fraction x treated-area flux.",
+      "Untreated area remains at baseline and cell outputs are area-weighted screening estimates, not spatially resolved CFD or parcel-scale canopy simulations.",
       "Peak surface temperature is a steady-state afternoon energy-balance proxy.",
       "WBGT is a screening proxy and is not a substitute for occupational or public-health measurement.",
-      "Heat-stress hours are a peak-period person-hour exposure index using illustrative exposed-person counts.",
+      "MRT and globe temperature are simple surface-air blends, so the WBGT solar term is not an independently validated radiant-environment model.",
+      "WBGT, MRT, and heat-stress hours are relative screening indices, not validated health, municipal, or field-performance measurements.",
+      "Heat-stress hours are a single peak-period person-hour exposure index using illustrative exposed-person counts and are not annualized.",
+      "The per-event water screening quotient compares one peak-period event with annual water demand and is not a validated water-efficiency metric.",
       "Direct sequestration only is counted; indirect energy savings are not double-counted."
     ])
   });

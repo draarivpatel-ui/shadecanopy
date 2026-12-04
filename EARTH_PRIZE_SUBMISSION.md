@@ -1,139 +1,246 @@
-# ShadeCanopy - The Earth Prize 2027 Submission Brief
+# ShadeCanopy - The Earth Prize 2027 Internal Evidence Worksheet
 
-## Project identity
+## Use boundary
 
-**Project name:** ShadeCanopy  
-**Contest:** The Earth Prize 2027  
-**Cash prize:** $10,000  
-**Submission close date:** January 31, 2027  
-**Live demo placeholder:** https://aariv.xyz/shadecanopy/  
-**Project type:** Open-source environmental engineering planning studio
+- Internal worksheet only. Do not paste any part of this file into the Earth Prize portal.
+- Every portal answer must be written by Aariv in his own words.
+- The pitch must be spoken by Aariv in his own words. No generated script or narration.
+- AI may organize blank prompts, check arithmetic, and point to evidence gaps. AI may not write final answers.
+- The organizer clarification on AI-assisted software artifacts is still a gate. Do not present this tool as student-created work until that answer is saved.
 
-## Environmental problem
+## Project identity facts
 
-Extreme heat is one of the most direct climate risks facing students, transit riders, patients, and outdoor workers. Asphalt schoolyards, exposed transit stops, and long clinic or school walking routes can become much hotter than the surrounding air during heatwaves. Small municipal agencies and school districts often know that shade and surface cooling matter, but they lack a transparent way to compare limited capital options before hiring consultants.
+- Project name: ShadeCanopy
+- Contest: The Earth Prize 2027
+- Regional implementation award target: `$10,000`
+- Submission close date: January 31, 2027
+- Demo URL placeholder: https://aariv.xyz/shadecanopy/
+- Demo status: unverified placeholder. Do not submit as a live link until deployed and checked.
+- Public repository status: [AARIV TO FILL OR MARK NOT PUBLIC]
+- Artifact type: local offline browser prototype for synthetic heat-mitigation planning
 
-The core decision problem is spatial and financial: a fixed budget can be spread uniformly, or it can be concentrated where surface temperatures, pedestrian exposure, and vulnerability overlap. A uniform program is easy to administer but can miss the hottest and most-used blocks. A hotspot-targeted program can produce more cooling per dollar, but only if siting rules, water demand, maintenance cost, and equity constraints are explicit.
+## Blueprint section: The Problem, 150 words or 900 characters
 
-## Scientific solution
+- [AARIV TO WRITE IN OWN WORDS: What local heat problem did you choose to focus on?]
+- [AARIV TO WRITE IN OWN WORDS: Who is affected by that problem, where, and at what time of day?]
+- [AARIV TO WRITE IN OWN WORDS: What did a real person, public dataset, or credible source say that made the problem specific?]
+- [AARIV TO WRITE IN OWN WORDS: Why does this problem matter now?]
 
-ShadeCanopy is a deterministic browser-based physical energy-balance and municipal-budget planning model. It represents an illustrative school-corridor neighborhood as an 8 by 6 grid of 30 m by 30 m synthetic blocks. Each block has a dominant land use: schoolyard, transit stop, asphalt lot, residential street, or clinic walk.
+Evidence blanks:
 
-For each cell and heat scenario, the model estimates:
+- Public source read: [TITLE, PUBLISHER, DATE, URL OR FILE]
+- Exact fact checked from that source: [AARIV TO FILL]
+- Stakeholder evidence tag: [INTERVIEW OR SURVEY ID]
+- Artifact or note path: [PRIVATE PATH OR LINK]
+- Date evidence was collected: [DATE]
 
-- Peak surface temperature
-- Mean radiant temperature proxy
-- Wet-Bulb Globe Temperature screening proxy
-- Pedestrian-weighted heat-stress exposure hours
-- Shaded-walkway coverage
-- Capital cost, annual water and maintenance cost, annual water demand, and direct 10-year CO2e sequestration
+## Blueprint section: Dig Deeper - Problem Discovery, 150 words or 900 characters
 
-The simplified surface balance is:
+- [AARIV TO WRITE IN OWN WORDS: Who did you actually speak with? Use a role label unless written consent allows a name.]
+- [AARIV TO WRITE IN OWN WORDS: What did that person say in a quote or careful paraphrase?]
+- [AARIV TO WRITE IN OWN WORDS: What did you learn that you did not know before the conversation?]
+- [AARIV TO WRITE IN OWN WORDS: How did that conversation change the problem you are solving?]
 
-```text
-absorbed solar = solar irradiance x solar exposure x canopy transmittance x (1 - effective albedo)
-net heating = absorbed solar - evapotranspiration flux - ground conduction
-surface excess = net heating / (convective exchange + radiative exchange)
-MRT proxy = air temperature + 0.58 x (surface temperature - air temperature)
-WBGT proxy = 0.7 x wet bulb + 0.2 x globe proxy + 0.1 x dry bulb
-```
+Conversation log blanks:
 
-Four interventions are parameterized in the open source code: Native Shade Tree, High-Albedo Cool Pavement, Permeable Bioswale, and Shade Sail Canopy. Each has documented albedo, canopy transmittance, evapotranspiration cooling, upfront cost, annual water and maintenance cost, annual water use, siting compatibility, shade coverage, and direct 10-year CO2e sequestration.
+| Conversation ID | Role label only | Date | Permission to use notes? | Quote or paraphrase location | Follow-up needed |
+| --- | --- | --- | --- | --- | --- |
+| DISCOVERY-01 | [blank] | [blank] | [yes/no] | [blank] | [blank] |
+| DISCOVERY-02 | [blank] | [blank] | [yes/no] | [blank] | [blank] |
+| DISCOVERY-03 | [blank] | [blank] | [yes/no] | [blank] | [blank] |
 
-| Intervention | Upfront cost | Annual water and maintenance | Albedo | Treated fraction | Canopy transmittance | ET cooling | Water use | Shade gain | 10-year CO2e |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Native Shade Tree | $3,200 | $165/year | 0.30 | 0.48 | 0.22 | 66 W/m2 | 3,200 L/year | 78 m2 | 520 kg |
-| High-Albedo Cool Pavement | $6,800 | $190/year | 0.52 | 0.78 | 1.00 | 0 W/m2 | 140 L/year | 0 m2 | 0 kg |
-| Permeable Bioswale | $3,900 | $260/year | 0.35 | 0.42 | 0.93 | 48 W/m2 | 1,700 L/year | 16 m2 | 160 kg |
-| Shade Sail Canopy | $4,200 | $140/year | 0.50 | 0.38 | 0.16 | 0 W/m2 | 60 L/year | 64 m2 | 0 kg |
+## Blueprint section: Your Idea, 350 words or 2,100 characters
 
-These are editable planning assumptions for the synthetic reference district, not vendor quotes or measured performance claims.
+- [AARIV TO WRITE IN OWN WORDS: What is your idea in plain language?]
+- [AARIV TO WRITE IN OWN WORDS: Why does it follow from what people told you?]
+- [AARIV TO WRITE IN OWN WORDS: What can the prototype compare that a simple ranked list cannot?]
+- [AARIV TO WRITE IN OWN WORDS: What are the limits of the model?]
+- [AARIV TO WRITE IN OWN WORDS: What existing tools, municipal programs, shade methods, cool pavement methods, or bioswale methods did you find?]
+- [AARIV TO WRITE IN OWN WORDS: What is similar, what is different, and what source supports that comparison?]
 
-## Quantified modelled impact
+Prior-art and IP search blanks:
 
-For the deterministic Heatwave School Corridor preset, the reference run uses:
+| Search date | Search terms | Existing tool or method found | Source | Similarity | Difference Aariv can defend |
+| --- | --- | --- | --- | --- | --- |
+| [blank] | [blank] | [blank] | [blank] | [blank] | [blank] |
+| [blank] | [blank] | [blank] | [blank] | [blank] | [blank] |
+| [blank] | [blank] | [blank] | [blank] | [blank] | [blank] |
 
+## Blueprint section: Create, 150 words or 900 characters
+
+- [AARIV TO WRITE IN OWN WORDS: What did you personally build, click through, change, or test?]
+- [AARIV TO WRITE IN OWN WORDS: What part of the prototype can you explain live without notes?]
+- [AARIV TO WRITE IN OWN WORDS: What failed or surprised you while creating it?]
+- [AARIV TO WRITE IN OWN WORDS: What photo or video proves that the artifact exists?]
+
+Creation evidence blanks:
+
+- Artifact photo or video: [PRIVATE PATH OR LINK]
+- Date captured: [DATE]
+- What is visible in the artifact: [AARIV TO FILL]
+- Test command personally run: [COMMAND OR NONE]
+- Observed result: [AARIV TO FILL]
+- Organizer answer on AI-assisted software artifacts: [SAVED REPLY LOCATION OR NOT ASKED]
+
+AI-boundary blanks:
+
+- [AARIV TO WRITE IN OWN WORDS: What did you write or decide yourself?]
+- [AARIV TO WRITE IN OWN WORDS: What did AI tools produce?]
+- [AARIV TO WRITE IN OWN WORDS: What did you change, reject, or check?]
+- [AARIV TO WRITE IN OWN WORDS: What could you defend in a live video call?]
+
+## Blueprint section: Validate Your Solution, 150 words or 900 characters
+
+- [AARIV TO WRITE IN OWN WORDS: Who tried the prototype or reviewed the plan?]
+- [AARIV TO WRITE IN OWN WORDS: What did they understand, misunderstand, challenge, or ask you to change?]
+- [AARIV TO WRITE IN OWN WORDS: What measured comparison did you collect, or what blocked measurement?]
+- [AARIV TO WRITE IN OWN WORDS: What is the next honest validation step?]
+
+Validation evidence blanks:
+
+| Validation ID | Role label only | Date | Method | Feedback or measurement location | Change made |
+| --- | --- | --- | --- | --- | --- |
+| VALIDATE-01 | [blank] | [blank] | [blank] | [blank] | [blank] |
+| VALIDATE-02 | [blank] | [blank] | [blank] | [blank] | [blank] |
+| VALIDATE-03 | [blank] | [blank] | [blank] | [blank] | [blank] |
+
+Measured-validation blanks:
+
+- Measurement site: [GENERAL SITE TYPE, NOT A PRIVATE ADDRESS]
+- Instrument and model: [blank]
+- Instrument check or calibration note: [blank]
+- Baseline surface or air measurement: [blank]
+- Shaded or treated comparison measurement: [blank]
+- Date, start time, end time, and weather note: [blank]
+- Photo evidence: [PRIVATE PATH OR LINK]
+- Observer role label: [blank]
+- Important limit: [AARIV TO FILL]
+
+## Blueprint section: Implementation and Funding, 250 words or 1,500 characters
+
+- [AARIV TO WRITE IN OWN WORDS: What are the next two or three implementation steps?]
+- [AARIV TO WRITE IN OWN WORDS: Who must approve or maintain each step?]
+- [AARIV TO WRITE IN OWN WORDS: What risks could stop the project, such as water use, utilities, tree survival, accessibility, stormwater rules, or maintenance?]
+- [AARIV TO WRITE IN OWN WORDS: How would funding be spent, based on real local quotes rather than simulator assumptions?]
+
+Implementation evidence blanks:
+
+| Need | Owner or approver role label | Evidence or quote location | Status |
+| --- | --- | --- | --- |
+| Site approval | [blank] | [blank] | [blank] |
+| Utility clearance | [blank] | [blank] | [blank] |
+| Tree or plant selection review | [blank] | [blank] | [blank] |
+| Water and irrigation plan | [blank] | [blank] | [blank] |
+| Maintenance ownership | [blank] | [blank] | [blank] |
+| Accessibility review | [blank] | [blank] | [blank] |
+| Stormwater or drainage review | [blank] | [blank] | [blank] |
+
+Cost evidence blanks:
+
+| Item | Simulator planning assumption only | Real local quote or evidence | Quote date | Vendor or source role label |
+| --- | ---: | --- | --- | --- |
+| Native Shade Tree | `$3,200` upfront, `$165/year` water and maintenance | [blank] | [blank] | [blank] |
+| High-Albedo Cool Pavement | `$6,800` upfront, `$190/year` water and maintenance | [blank] | [blank] | [blank] |
+| Permeable Bioswale | `$3,900` upfront, `$260/year` water and maintenance | [blank] | [blank] | [blank] |
+| Shade Sail Canopy | `$4,200` upfront, `$140/year` water and maintenance | [blank] | [blank] | [blank] |
+
+## Blueprint section: The Pitch, 75 words or 450 characters planning limit, then 60-90 seconds continuous take
+
+- [AARIV TO WRITE IN OWN WORDS: Problem, 20-30 seconds. What problem did real evidence show?]
+- [AARIV TO WRITE IN OWN WORDS: What you did, 20-30 seconds. What did you personally build, test, or learn?]
+- [AARIV TO WRITE IN OWN WORDS: What is next, 20-30 seconds. What support, validation, or implementation step comes next?]
+
+Pitch evidence blanks:
+
+- Continuous-take video file: [PRIVATE PATH OR LINK]
+- Recording date: [DATE]
+- Student-confirmed unscripted outline only: [yes/no]
+- Generated narration used: [must be no]
+- Portal upload performed by: [AARIV ONLY]
+
+## Verified simulator reference facts, not real-world evidence
+
+Scope and limits:
+
+- Thermal model version: `shadecanopy-thermal-1.1.0`
+- Scenario: Heatwave School Corridor
 - Peak air temperature: 102 deg F
 - Solar irradiance: 980 W/m2
 - Relative humidity: 38 percent
 - Wind speed: 1.4 m/s
-- Capital budget: $25,000
-- Synthetic grid: 48 illustrative neighborhood blocks
+- Sunlit hours in the scenario: 6.5
+- Synthetic grid: 8 by 6, 48 illustrative blocks, each 30 m by 30 m
+- Capital budget: `$25,000`
+- These are reproducible calculator outputs for a synthetic scenario. They are not measured city results, health evidence, stakeholder validation, or proof of field performance.
 
-The current deterministic reference output for the ShadeCanopy Hotspot-Targeted Plan is:
+Corrected coverage-weighted reference output:
 
-- Capital used: $24,400, leaving $600 unspent because intervention costs are discrete
-- Peak modelled surface temperature: 162.8 deg F baseline to 156.6 deg F treated plan
-- Peak modelled surface temperature drop: 6.2 deg F
-- Mean modelled surface temperature drop: 7.7 deg F
-- Shaded-walkway coverage: 12.8 percent to 16.2 percent, a 3.4 percentage-point increase
-- Pedestrian-weighted heat-stress exposure avoided: 359.1 modelled person-hours during the peak-period exposure index
-- Annual water demand: 16,120 L
-- Water-efficiency ratio: 22.3 pedestrian-weighted heat-stress hours avoided per 1,000 L/year
-- Direct 10-year CO2e sequestration: 2,600 kg
-- Targeted planning benefit score: 7,534.1 versus 1,839.2 for naive uniform spending
-- Targeted versus naive benefit ratio: 4.1x
-- Reference SHA-256 audit digest: `cee03471906146f7b7b854b1a6be837d6d4233e20d7a7109569066c101d14866`
+| Fact | Deterministic simulator value |
+| --- | ---: |
+| Capital used | `$24,400` |
+| Unspent capital | `$600` |
+| Placement count | 7 |
+| Peak modelled surface temperature | 162.8 deg F baseline to 156.6 deg F plan |
+| Peak modelled surface temperature drop | 6.2 deg F |
+| Mean modelled surface temperature drop | 3.6 deg F |
+| Mean modelled MRT proxy drop | 2.1 deg F |
+| Mean modelled WBGT proxy drop | 0.4 deg F |
+| Pedestrian-weighted heat-stress exposure avoided | 157.7 person-hour index units for this single scenario |
+| Shaded-walkway coverage | 12.8 percent baseline to 16.2 percent plan |
+| Shaded-walkway coverage increase | 3.4 percentage points |
+| Annual water demand of the plan | 16,120 L/year |
+| Per-event water screening quotient | 9.8 person-hour index units per 1,000 L/year, not annualized |
+| Direct 10-year CO2e sequestration | 2,600 kg |
+| Targeted planning benefit score | 3,510.3 |
+| Naive uniform-spend planning benefit score | 1,012.0 |
+| Targeted versus naive benefit ratio | 3.5x |
+| Reference SHA-256 audit digest | `33acb3427faa0aa429d3ced3654d8ac4d4da8e820e1f1cf454dbdbcf8ebff184` |
 
-These numbers are reproducible model outputs for the fixed synthetic scenario, not measured city results. The exact digest can change if model parameters or documentation are intentionally revised; the in-browser audit card always reflects the current code.
+Reference placement list:
 
-## Why the optimization matters
+| Cell | Intervention |
+| --- | --- |
+| r0c6 | Shade Sail Canopy |
+| r1c1 | Native Shade Tree |
+| r4c3 | Native Shade Tree |
+| r4c4 | Native Shade Tree |
+| r4c6 | Shade Sail Canopy |
+| r5c3 | Native Shade Tree |
+| r5c4 | Native Shade Tree |
 
-The naive baseline rotates intervention types across a spatially uniform low-discrepancy cell order without considering hotspots or pedestrian priority. ShadeCanopy instead scores candidate cell-intervention pairs using transparent factors for surface hotspot severity, heat-stress reduction, pedestrian exposure, shaded access, and direct sequestration. The transparent candidate score is `planning weight x hotspot multiplier x (2.15 x surface drop + 1.25 x MRT drop + 3.4 x WBGT drop + 9 x heat-stress-hours drop) + 0.13 x shade gain + 1.25 x metric tons of direct CO2e + severe hotspot benefit`. The severe hotspot term is `max(0, baseline surface - 148) x surface drop x 0.75`, with temperatures in deg F. This score is dimensionless and is used only for relative allocation. A greedy benefit-per-dollar allocator is included as a benchmark. The main plan uses exact dynamic programming over one intervention per cell with a hard integer-dollar budget cap and produces a cost-benefit Pareto frontier.
+Coverage-physics facts Aariv must understand before using any number:
 
-This matters because heat mitigation resources are scarce. The reference run shows that a targeting rule can produce a substantially higher planning benefit score than uniform spending while staying within the same budget. The model does not hide the tradeoff: trees provide cooling and sequestration but require water and maintenance; shade sails use little water but have no direct sequestration; reflective pavement is capital intensive; bioswales combine water storage with moderate cooling.
+- Native Shade Tree treated fraction: 0.48; cell-average canopy transmittance: 0.6256.
+- High-Albedo Cool Pavement treated fraction: 0.78; canopy transmittance remains 1.00 because it is not a canopy.
+- Permeable Bioswale treated fraction: 0.42; cell-average canopy transmittance: 0.9706.
+- Shade Sail Canopy treated fraction: 0.38; cell-average canopy transmittance: 0.6808.
+- Untreated cell area remains at baseline albedo, baseline solar transmittance, and baseline evapotranspiration.
+- Heat-stress values are relative screening index units for one modelled peak-period event, not measured exposure or annual health benefit.
+- Peak values are grid-wide extrema and may come from different cells before and after treatment.
 
-## Scalability and open-source equity
+## Required real-world evidence checklist
 
-ShadeCanopy is intentionally lightweight and reproducible:
+Do not treat any item as complete until the evidence artifact exists and the date is filled.
 
-- Plain HTML, CSS, and JavaScript
-- Zero runtime dependencies
-- No build step
-- No external API keys
-- No trackers, external fonts, or CDN assets
-- Strict offline Content Security Policy
-- Local static server included
-- MIT license
+| Required evidence | Artifact needed | Date collected | Status |
+| --- | --- | --- | --- |
+| Organizer clarification on AI-assisted software artifacts | Saved question and organizer reply | [blank] | [missing/in progress/complete] |
+| Stakeholder feedback | Notes or approved quotes from real affected people or reviewers | [blank] | [missing/in progress/complete] |
+| User walkthrough | Observed prototype use, questions, misunderstandings, and change made | [blank] | [missing/in progress/complete] |
+| Measured validation | Instrumented heat comparison with photos, time, weather, and instrument note | [blank] | [missing/in progress/complete] |
+| Local cost quotes | Dated quotes or public local price evidence for each planned item | [blank] | [missing/in progress/complete] |
+| Implementation plan | Named role labels for approval, installation, water, maintenance, and risk review | [blank] | [missing/in progress/complete] |
+| Prior-art check | Search log with existing tools or methods and student-written comparison | [blank] | [missing/in progress/complete] |
+| Live demo proof | Deployed URL, date checked, screenshot or network proof | [blank] | [missing/in progress/complete] |
+| Public repository proof | Public URL, date checked, privacy scan result | [blank] | [missing/in progress/complete] |
+| Pitch evidence | Continuous-take student video in his own words | [blank] | [missing/in progress/complete] |
+| References | Full citations for every external fact used in portal answers | [blank] | [missing/in progress/complete] |
 
-Because the model is transparent, a school district or student team can replace the illustrative grid and intervention parameters with locally validated costs, tree species, water constraints, albedo values, and climate projections. The optimizer and audit chain do not depend on proprietary services. This structure supports equitable reuse by organizations that cannot afford proprietary climate-planning software.
+## References inventory
 
-## Validation and auditability
-
-The repository includes deterministic checks for:
-
-- Surface temperature monotonicity with solar input, albedo, wind, shade, and evapotranspiration
-- Wet-bulb humidity response
-- Budget constraint enforcement
-- Targeted optimizer performance relative to naive and greedy baselines
-- Pareto frontier ordering
-- SHA-256 known-answer vectors
-- Canonical JSON determinism
-- CSV spreadsheet formula-injection escaping
-- Bookmark round trips and hostile-input rejection
-- Static HTML, CSP, accessibility, and code-hygiene invariants
-
-The browser also runs more than 20 deterministic in-page self-tests. Canonical audit JSON has no timestamp, so identical inputs produce identical SHA-256 digests.
-
-## Honest synthetic-model disclosure
-
-ShadeCanopy is a planning and education prototype. It uses synthetic illustrative neighborhood blocks and deterministic scenario physics. It does not use live satellite imagery, real-time sensor networks, measured pedestrian counts, parcel-level infrastructure data, or measured health outcomes. It must not be represented as a digital twin of a real city.
-
-The WBGT value is a screening proxy rather than a certified exposure measurement. Intervention thermal effects are planning-block equivalent estimates for the treated exposure zone, not spatially resolved CFD or parcel-scale canopy simulations. The sequestration term counts direct sequestration only and assigns zero direct sequestration to shade sails and reflective pavement. Real projects require local validation of soil volume, tree survival, utility clearances, accessibility, maintenance responsibility, stormwater rules, heat-health thresholds, and community preference.
-
-## Required AI disclosure
-
-AI assistance was used to help design, implement, document, and test this software prototype. The authors remain responsible for reviewing all equations, assumptions, data inputs, security properties, and claims before submission or real-world use. No AI output should be treated as engineering certification, medical guidance, or measured environmental evidence.
-
-## Demo and reproducibility instructions
-
-1. Clone or copy the repository.
-2. Run `node serve.mjs` with Node.js 20 or newer.
-3. Open the printed local address.
-4. Select **1-Click Run 30s Judge Demo**.
-5. Inspect the heatmap, intervention table, optimizer comparison, Pareto frontier, self-tests, bookmark, and SHA-256 audit card.
-6. Run `node --test tests/*.test.mjs` for the zero-dependency test suite.
-
-## Open-source license
-
-MIT. See `LICENSE`.
+| Reference ID | Source title | Author or publisher | Date | URL or file | Exact portal claim it supports |
+| --- | --- | --- | --- | --- | --- |
+| REF-01 | [blank] | [blank] | [blank] | [blank] | [blank] |
+| REF-02 | [blank] | [blank] | [blank] | [blank] | [blank] |
+| REF-03 | [blank] | [blank] | [blank] | [blank] | [blank] |
+| REF-04 | [blank] | [blank] | [blank] | [blank] | [blank] |

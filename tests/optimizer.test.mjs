@@ -24,6 +24,10 @@ const preset = SCENARIOS["heatwave-school-corridor"];
 const reference = optimizeCoolingPlan({ scenario: preset, budgetDollars: 25000 });
 const referenceMatrix = buildCandidateMatrix(preset);
 
+function assertClose(actual, expected, tolerance, label) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected}, got ${actual}`);
+}
+
 test("optimizer accepts the fixed 25000 dollar judge budget", () => {
   assert.equal(normalizeBudget(25000), 25000);
 });
@@ -158,6 +162,34 @@ test("reference targeted plan has at most one intervention per cell", () => {
   assert.equal(new Set(Object.keys(reference.targeted.placements)).size, Object.keys(reference.targeted.placements).length);
 });
 
+test("reference preset matches corrected coverage-weighted regression metrics", () => {
+  assert.deepEqual(reference.targeted.placements, {
+    r0c6: "shade-sail-canopy",
+    r1c1: "native-shade-tree",
+    r4c3: "native-shade-tree",
+    r4c4: "native-shade-tree",
+    r4c6: "shade-sail-canopy",
+    r5c3: "native-shade-tree",
+    r5c4: "native-shade-tree"
+  });
+  assert.equal(reference.targeted.costDollars, 24400);
+  assert.equal(reference.targeted.unspentDollars, 600);
+  assert.equal(reference.targeted.simulation.plan.waterLitersPerYear, 16120);
+  assert.equal(reference.targeted.simulation.plan.co2eSequestration10yrKg, 2600);
+
+  const impact = reference.targeted.simulation.impact;
+  assertClose(impact.peakSurfaceTempDropF, 6.175622, 1e-6, "peak surface drop");
+  assertClose(impact.meanSurfaceTempDropF, 3.617359, 1e-6, "mean surface drop");
+  assertClose(impact.meanMeanRadiantTempDropF, 2.098069, 1e-6, "mean MRT drop");
+  assertClose(impact.meanWbgtDropF, 0.39791, 1e-6, "mean WBGT drop");
+  assertClose(impact.heatStressHoursAvoided, 157.726471, 1e-6, "heat-stress exposure avoided");
+  assertClose(impact.shadedWalkwayCoveragePointIncrease, 3.365822, 1e-6, "shaded walkway increase");
+  assertClose(impact.perEventWaterScreeningQuotient, 9.784521, 1e-6, "per-event water screening quotient");
+  assertClose(reference.targeted.benefitScore, 3510.288712, 1e-6, "targeted benefit");
+  assertClose(reference.naive.benefitScore, 1011.969259, 1e-6, "naive benefit");
+  assertClose(reference.comparison.targetedVersusNaiveBenefitRatio, 3.46877, 1e-6, "targeted versus naive ratio");
+});
+
 test("reference targeted plan improves the peak surface hotspot", () => {
   assert.ok(reference.targeted.simulation.impact.peakSurfaceTempDropF > 0);
 });
@@ -170,9 +202,9 @@ test("reference targeted plan increases shaded walkway coverage", () => {
   assert.ok(reference.targeted.simulation.impact.shadedWalkwayCoveragePointIncrease > 0);
 });
 
-test("reference targeted plan reports a finite water-efficiency ratio", () => {
-  assert.ok(Number.isFinite(reference.targeted.simulation.impact.waterEfficiencyHoursPer1000L));
-  assert.ok(reference.targeted.simulation.impact.waterEfficiencyHoursPer1000L > 0);
+test("reference targeted plan reports a finite per-event water screening quotient", () => {
+  assert.ok(Number.isFinite(reference.targeted.simulation.impact.perEventWaterScreeningQuotient));
+  assert.ok(reference.targeted.simulation.impact.perEventWaterScreeningQuotient > 0);
 });
 
 test("reference targeted plan uses more than one intervention type", () => {

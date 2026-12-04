@@ -260,6 +260,12 @@ test("audit digest is 64 lowercase hexadecimal characters", () => {
   assert.match(auditPack.sha256, /^[0-9a-f]{64}$/);
 });
 
+test("reference judge audit digest matches corrected coverage-weighted physics", () => {
+  const referenceOptimization = optimizeCoolingPlan({ budgetDollars: 25000 });
+  const referencePack = serializeAuditBrief(buildAuditBrief(referenceOptimization));
+  assert.equal(referencePack.sha256, "33acb3427faa0aa429d3ced3654d8ac4d4da8e820e1f1cf454dbdbcf8ebff184");
+});
+
 test("audit digest verifies against canonical JSON", () => {
   assert.equal(verifyAuditDigest(auditPack.json, auditPack.sha256), true);
 });
