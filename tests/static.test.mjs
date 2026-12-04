@@ -1,0 +1,292 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const html = readFileSync(join(root, "index.html"), "utf8");
+const css = readFileSync(join(root, "styles.css"), "utf8");
+const app = readFileSync(join(root, "src/app.js"), "utf8");
+const thermal = readFileSync(join(root, "src/thermal-engine.js"), "utf8");
+const optimizer = readFileSync(join(root, "src/optimizer.js"), "utf8");
+const audit = readFileSync(join(root, "src/audit.js"), "utf8");
+const server = readFileSync(join(root, "serve.mjs"), "utf8");
+const readme = readFileSync(join(root, "README.md"), "utf8");
+const submission = readFileSync(join(root, "EARTH_PRIZE_SUBMISSION.md"), "utf8");
+const license = readFileSync(join(root, "LICENSE"), "utf8");
+const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+
+function projectFiles(directory = root) {
+  const files = [];
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      files.push(...projectFiles(path));
+    } else {
+      files.push(path);
+    }
+  }
+  return files;
+}
+
+for (const file of ["index.html", "styles.css", "serve.mjs", "src/app.js", "src/thermal-engine.js", "src/optimizer.js", "src/audit.js", "README.md", "EARTH_PRIZE_SUBMISSION.md", "LICENSE", "package.json"]) {
+  test(`required project file exists: ${file}`, () => {
+    assert.ok(statSync(join(root, file)).isFile());
+  });
+}
+
+test("package uses zero runtime dependencies", () => {
+  assert.deepEqual(packageJson.dependencies, {});
+});
+
+test("package uses zero development dependencies", () => {
+  assert.deepEqual(packageJson.devDependencies, {});
+});
+
+test("package test script uses node:test only", () => {
+  assert.equal(packageJson.scripts.test, "node --test tests/*.test.mjs");
+});
+
+test("package is an ES module package", () => {
+  assert.equal(packageJson.type, "module");
+});
+
+test("HTML declares a strict Content Security Policy", () => {
+  assert.match(html, /http-equiv="Content-Security-Policy"/);
+});
+
+for (const directive of [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "connect-src 'none'",
+  "font-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  "worker-src 'none'"
+]) {
+  test(`CSP includes ${directive}`, () => {
+    assert.ok(html.includes(directive));
+    assert.ok(server.includes(directive));
+  });
+}
+
+test("HTML uses one local module script", () => {
+  const scripts = html.match(/<script\b[^>]*>/g) || [];
+  assert.equal(scripts.length, 1);
+  assert.ok(scripts[0].includes('type="module"'));
+  assert.ok(scripts[0].includes('src="src/app.js"'));
+});
+
+test("HTML has no inline script bodies", () => {
+  const inlineScript = /<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/i;
+  assert.equal(inlineScript.test(html), false);
+});
+
+test("HTML has no inline event handler attributes", () => {
+  assert.equal(/\son[a-z]+\s*=/i.test(html), false);
+});
+
+test("HTML has no inline style attributes", () => {
+  assert.equal(/\sstyle\s*=/i.test(html), false);
+});
+
+test("HTML uses one local stylesheet", () => {
+  const links = html.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) || [];
+  assert.equal(links.length, 1);
+  assert.ok(links[0].includes('href="styles.css"'));
+});
+
+test("HTML and CSS contain no external HTTP resource references", () => {
+  assert.equal(/https?:\/\//i.test(html), false);
+  assert.equal(/https?:\/\//i.test(css), false);
+});
+
+test("CSS contains no external imports", () => {
+  assert.equal(/@import/i.test(css), false);
+});
+
+test("proof card uses aria-live polite", () => {
+  assert.match(html, /id="proof-card"[^>]*aria-live="polite"/);
+});
+
+test("judge demo button uses the required label", () => {
+  assert.ok(html.includes("1-Click Run 30s Judge Demo"));
+});
+
+test("budget slider defaults to 25000 dollars", () => {
+  assert.match(html, /id="budget-slider"[^>]*value="25000"/);
+});
+
+test("budget slider uses a municipal planning range", () => {
+  assert.match(html, /id="budget-slider"[^>]*min="5000"/);
+  assert.match(html, /id="budget-slider"[^>]*max="50000"/);
+});
+
+for (const scenario of ["heatwave-school-corridor", "typical-summer-afternoon", "extreme-heat-advisory", "humid-post-storm-heat"]) {
+  test(`scenario selector includes ${scenario}`, () => {
+    assert.ok(html.includes(`value="${scenario}"`));
+  });
+}
+
+for (const intervention of ["native-shade-tree", "high-albedo-cool-pavement", "permeable-bioswale", "shade-sail-canopy"]) {
+  test(`intervention selector includes ${intervention}`, () => {
+    assert.ok(html.includes(`value="${intervention}"`));
+  });
+}
+
+test("HTML includes the heatmap host", () => {
+  assert.ok(html.includes('id="heatmap-host"'));
+});
+
+test("HTML includes a skip link for keyboard users", () => {
+  assert.ok(html.includes('class="skip-link"'));
+});
+
+test("HTML includes a noscript fallback", () => {
+  assert.ok(html.includes("<noscript>"));
+});
+
+test("HTML includes the honest synthetic disclosure panel", () => {
+  assert.ok(html.includes("Synthetic planning model, not a live measurement system"));
+});
+
+test("app never assigns innerHTML", () => {
+  assert.equal(app.includes("innerHTML"), false);
+});
+
+test("app never uses insertAdjacentHTML", () => {
+  assert.equal(app.includes("insertAdjacentHTML"), false);
+});
+
+test("app never uses eval", () => {
+  assert.equal(/\beval\s*\(/.test(app), false);
+});
+
+test("app never uses the Function constructor", () => {
+  assert.equal(app.includes("new Function"), false);
+});
+
+test("app does not mutate element inline styles", () => {
+  assert.equal(/\.style\s*\./.test(app) || /\.style\s*=/.test(app), false);
+});
+
+test("app builds SVG through createElementNS", () => {
+  assert.ok(app.includes("createElementNS"));
+});
+
+test("app wires the judge demo button", () => {
+  assert.ok(app.includes('elements["run-demo"].addEventListener("click", runJudgeDemo)'));
+});
+
+test("app decodes the #sc= bookmark on startup", () => {
+  assert.ok(app.includes("window.location.hash"));
+  assert.ok(app.includes("decodeBookmark"));
+});
+
+test("thermal engine exposes the required 102 deg F preset", () => {
+  assert.ok(thermal.includes('airTemperatureF: 102'));
+});
+
+test("thermal engine honestly labels WBGT as a proxy", () => {
+  assert.ok(thermal.includes("WBGT is a screening proxy"));
+});
+
+test("thermal engine contains no network APIs", () => {
+  assert.equal(/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/.test(thermal), false);
+});
+
+test("optimizer contains no network APIs", () => {
+  assert.equal(/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/.test(optimizer), false);
+});
+
+test("audit engine contains no network APIs", () => {
+  assert.equal(/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/.test(audit), false);
+});
+
+test("application code contains no network APIs", () => {
+  assert.equal(/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/.test(app), false);
+});
+
+test("server sets nosniff and no-store headers", () => {
+  assert.ok(server.includes('"x-content-type-options": "nosniff"'));
+  assert.ok(server.includes('"cache-control": "no-store"'));
+});
+
+test("server rejects path traversal outside the project root", () => {
+  assert.ok(server.includes("resolved !== root"));
+  assert.ok(server.includes("startsWith(root + sep)"));
+});
+
+test("README documents zero dependencies", () => {
+  assert.ok(readme.includes("zero dependencies"));
+});
+
+test("README documents the synthetic model boundary", () => {
+  assert.ok(readme.includes("synthetic and illustrative neighborhood blocks"));
+});
+
+test("submission includes the Earth Prize 2027 title", () => {
+  assert.ok(submission.includes("The Earth Prize 2027"));
+});
+
+test("submission includes the exact cash prize", () => {
+  assert.ok(submission.includes("$10,000"));
+});
+
+test("submission includes the closing date", () => {
+  assert.ok(submission.includes("January 31, 2027"));
+});
+
+test("submission includes the live demo placeholder", () => {
+  assert.ok(submission.includes("https://aariv.xyz/shadecanopy/"));
+});
+
+for (const section of ["Environmental problem", "Scientific solution", "Quantified modelled impact", "Scalability and open-source equity", "Honest synthetic-model disclosure", "Required AI disclosure"]) {
+  test(`submission includes section: ${section}`, () => {
+    assert.ok(submission.toLowerCase().includes(section.toLowerCase()));
+  });
+}
+
+test("submission never claims live satellite or sensor measurements", () => {
+  assert.ok(submission.includes("does not use live satellite imagery"));
+  assert.ok(submission.includes("real-time sensor networks"));
+});
+
+test("license is the MIT license", () => {
+  assert.ok(license.includes("MIT License"));
+});
+
+test("project files contain no en or em dash characters", () => {
+  for (const file of projectFiles()) {
+    const contents = readFileSync(file, "utf8");
+    assert.equal(/[\u2013\u2014]/u.test(contents), false, relative(root, file));
+  }
+});
+
+test("project files contain no emoji pictographs", () => {
+  for (const file of projectFiles()) {
+    const contents = readFileSync(file, "utf8");
+    assert.equal(/\p{Extended_Pictographic}/u.test(contents), false, relative(root, file));
+  }
+});
+
+test("source files use only ASCII characters in the browser interface", () => {
+  for (const file of ["index.html", "styles.css", "src/app.js"]) {
+    const contents = readFileSync(join(root, file), "utf8");
+    assert.equal(/[^\x00-\x7F]/.test(contents), false, file);
+  }
+});
+
+test("test suite contains no external package imports", () => {
+  for (const file of projectFiles(join(root, "tests"))) {
+    const contents = readFileSync(file, "utf8");
+    const imports = contents.match(/from\s+"([^"]+)"/g) || [];
+    for (const entry of imports) {
+      assert.ok(entry.includes("node:") || entry.includes("../src/"), `${relative(root, file)}: ${entry}`);
+    }
+  }
+});

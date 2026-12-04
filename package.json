@@ -1,0 +1,16 @@
+{
+  "name": "shadecanopy",
+  "version": "1.0.0",
+  "description": "Offline deterministic heat mitigation planning studio using synthetic neighborhood blocks",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}

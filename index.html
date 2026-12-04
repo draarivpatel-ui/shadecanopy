@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; manifest-src 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>ShadeCanopy - Heatwise Neighborhood Planning Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workbench">Skip to the interactive workbench</a>
+
+  <header class="hero">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Offline deterministic environmental engineering studio</p>
+        <h1>ShadeCanopy turns a fixed school heat budget into a measurable cooling plan.</h1>
+        <p class="lede">Synthetic neighborhood blocks, transparent surface energy balance physics, and exact budget-constrained optimization help a school district decide where shade, reflective pavement, bioswales, and canopy structures can do the most good.</p>
+        <div class="hero-actions" aria-label="Primary actions">
+          <button class="button primary" id="run-demo" type="button">1-Click Run 30s Judge Demo</button>
+          <a class="button secondary" href="#workbench">Open the workbench</a>
+        </div>
+        <ul class="trust-list" aria-label="Model guarantees">
+          <li>Zero network calls and zero external dependencies</li>
+          <li>Hotspot-targeted plan compared with naive uniform spending</li>
+          <li>Canonical SHA-256 audit digest for repeatable review</li>
+        </ul>
+      </div>
+
+      <section class="proof-card" id="proof-card" aria-live="polite" aria-labelledby="proof-title">
+        <p class="card-kicker">Verified judge proof</p>
+        <h2 id="proof-title">Heatwave School Corridor</h2>
+        <p id="proof-status">Ready. Run the judge demo to load the 102 deg F preset and verify the optimized plan.</p>
+        <dl class="proof-metrics">
+          <div>
+            <dt>Peak surface drop</dt>
+            <dd id="proof-temp-drop">Not run</dd>
+          </div>
+          <div>
+            <dt>Shaded walkway jump</dt>
+            <dd id="proof-coverage">Not run</dd>
+          </div>
+          <div>
+            <dt>Heat-stress hours avoided</dt>
+            <dd id="proof-heat">Not run</dd>
+          </div>
+          <div>
+            <dt>Water-efficiency ratio</dt>
+            <dd id="proof-water">Not run</dd>
+          </div>
+          <div>
+            <dt>Digest verification</dt>
+            <dd id="proof-verification">Not run</dd>
+          </div>
+        </dl>
+        <p class="digest-label">SHA-256 audit digest</p>
+        <code class="digest" id="proof-digest">Awaiting verified run</code>
+      </section>
+    </div>
+  </header>
+
+  <main id="workbench">
+    <section class="panel controls-panel" aria-labelledby="controls-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Workbench controls</p>
+          <h2 id="controls-title">Scenario, budget, and intervention palette</h2>
+        </div>
+        <p class="section-note">All calculations run locally in this browser tab.</p>
+      </div>
+      <div class="controls-grid">
+        <label class="control-field" for="scenario-select">
+          <span>Heatwave scenario</span>
+          <select id="scenario-select">
+            <option value="heatwave-school-corridor" selected>Heatwave School Corridor - 102 deg F</option>
+            <option value="typical-summer-afternoon">Typical Summer Afternoon - 94 deg F</option>
+            <option value="extreme-heat-advisory">Extreme Heat Advisory - 108 deg F</option>
+            <option value="humid-post-storm-heat">Humid Post-Storm Heat - 99 deg F</option>
+          </select>
+        </label>
+        <label class="control-field" for="budget-slider">
+          <span>Capital budget <output id="budget-output" for="budget-slider">$25,000</output></span>
+          <input id="budget-slider" type="range" min="5000" max="50000" step="500" value="25000">
+        </label>
+        <label class="control-field" for="intervention-select">
+          <span>Intervention to place</span>
+          <select id="intervention-select">
+            <option value="native-shade-tree" selected>Native Shade Tree</option>
+            <option value="high-albedo-cool-pavement">High-Albedo Cool Pavement</option>
+            <option value="permeable-bioswale">Permeable Bioswale</option>
+            <option value="shade-sail-canopy">Shade Sail Canopy</option>
+          </select>
+        </label>
+        <div class="button-row" aria-label="Plan actions">
+          <button class="button primary small" id="apply-optimized" type="button">Apply targeted plan</button>
+          <button class="button secondary small" id="clear-plan" type="button">Clear placements</button>
+          <button class="button secondary small" id="copy-bookmark" type="button">Copy #sc= bookmark</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="metric-strip" aria-label="Current plan summary">
+      <article class="metric-card">
+        <h3>Capital used</h3>
+        <p id="metric-cost">Computing</p>
+      </article>
+      <article class="metric-card">
+        <h3>Peak surface</h3>
+        <p id="metric-peak">Computing</p>
+      </article>
+      <article class="metric-card">
+        <h3>Heat stress avoided</h3>
+        <p id="metric-heat">Computing</p>
+      </article>
+      <article class="metric-card">
+        <h3>Water efficiency</h3>
+        <p id="metric-water">Computing</p>
+      </article>
+    </section>
+
+    <div class="workbench-grid">
+      <section class="panel heatmap-panel" aria-labelledby="heatmap-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Interactive thermal heatmap</p>
+            <h2 id="heatmap-heading">8 by 6 synthetic neighborhood block grid</h2>
+          </div>
+          <p class="section-note">Select a cell to inspect it. Click the same cell again or use the button to place the selected intervention.</p>
+        </div>
+        <div id="heatmap-host" class="heatmap-host"></div>
+        <div class="legend" aria-label="Temperature legend">
+          <span>Cooler</span>
+          <span class="legend-swatch cool" aria-hidden="true"></span>
+          <span class="legend-swatch warm" aria-hidden="true"></span>
+          <span class="legend-swatch hot" aria-hidden="true"></span>
+          <span>Hotter</span>
+        </div>
+      </section>
+
+      <aside class="panel inspector-panel" aria-labelledby="inspector-title">
+        <p class="eyebrow">Cell inspector</p>
+        <h2 id="inspector-title">No cell selected</h2>
+        <dl class="inspector-list">
+          <div><dt>Land use</dt><dd id="inspect-land">Select a cell</dd></div>
+          <div><dt>Baseline surface</dt><dd id="inspect-base">Select a cell</dd></div>
+          <div><dt>Current surface</dt><dd id="inspect-current">Select a cell</dd></div>
+          <div><dt>Mean radiant temperature</dt><dd id="inspect-mrt">Select a cell</dd></div>
+          <div><dt>WBGT proxy</dt><dd id="inspect-wbgt">Select a cell</dd></div>
+          <div><dt>Placed intervention</dt><dd id="inspect-intervention">None</dd></div>
+          <div><dt>Shaded walkway</dt><dd id="inspect-shade">Select a cell</dd></div>
+        </dl>
+        <p class="compatibility" id="compatibility-note">Choose an intervention and a grid cell.</p>
+        <div class="button-row">
+          <button class="button primary small" id="place-intervention" type="button" disabled>Place selected intervention</button>
+          <button class="button secondary small" id="remove-intervention" type="button" disabled>Remove intervention</button>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel" aria-labelledby="compare-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Documented intervention physics</p>
+          <h2 id="compare-title">Cooling intervention comparison</h2>
+        </div>
+        <p class="section-note">Direct sequestration only; indirect energy savings are not double-counted.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Intervention</th>
+              <th scope="col">Upfront cost</th>
+              <th scope="col">Annual water and maintenance</th>
+              <th scope="col">Albedo</th>
+              <th scope="col">Canopy transmittance</th>
+              <th scope="col">Evapotranspiration cooling</th>
+              <th scope="col">Water use</th>
+              <th scope="col">10-year CO2e sequestration</th>
+            </tr>
+          </thead>
+          <tbody id="intervention-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="optimizer-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Optimizer evidence</p>
+          <h2 id="optimizer-title">Targeted plan versus naive uniform spend</h2>
+        </div>
+        <p class="section-note">Exact dynamic programming uses one intervention per cell and a hard integer-dollar budget cap.</p>
+      </div>
+      <div class="optimizer-summary" id="optimizer-summary">Computing optimizer comparison</div>
+      <div class="table-wrap">
+        <table>
+          <caption>Representative cost-benefit Pareto frontier</caption>
+          <thead>
+            <tr>
+              <th scope="col">Capital cost</th>
+              <th scope="col">Benefit score</th>
+              <th scope="col">Placements</th>
+              <th scope="col">Annual water</th>
+              <th scope="col">10-year CO2e</th>
+            </tr>
+          </thead>
+          <tbody id="pareto-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="audit-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Repeatable audit</p>
+          <h2 id="audit-title">Canonical brief, bookmark, and self-tests</h2>
+        </div>
+        <p class="section-note">No timestamp is embedded, so the same inputs reproduce the same digest.</p>
+      </div>
+      <div class="audit-grid">
+        <div>
+          <h3>Verified audit digest</h3>
+          <code class="digest wide" id="audit-digest">Computing</code>
+          <p id="audit-status">Audit pending</p>
+        </div>
+        <label class="control-field bookmark-field" for="bookmark-output">
+          <span>Shareable #sc= bookmark</span>
+          <textarea id="bookmark-output" rows="4" readonly></textarea>
+        </label>
+      </div>
+      <div class="audit-output-grid">
+        <label class="control-field" for="audit-json-output">
+          <span>Canonical JSON audit brief</span>
+          <textarea id="audit-json-output" rows="5" readonly></textarea>
+        </label>
+        <label class="control-field" for="audit-csv-output">
+          <span>CSV audit brief with formula-injection escaping</span>
+          <textarea id="audit-csv-output" rows="5" readonly></textarea>
+        </label>
+        <label class="control-field" for="audit-markdown-output">
+          <span>Markdown audit brief</span>
+          <textarea id="audit-markdown-output" rows="5" readonly></textarea>
+        </label>
+      </div>
+      <h3>In-page deterministic self-tests</h3>
+      <p id="self-test-summary">Running self-tests</p>
+      <ol class="self-test-list" id="self-test-list"></ol>
+    </section>
+
+    <section class="panel disclosure-panel" aria-labelledby="disclosure-title">
+      <p class="eyebrow">Honest model boundary</p>
+      <h2 id="disclosure-title">Synthetic planning model, not a live measurement system</h2>
+      <p>ShadeCanopy uses illustrative neighborhood blocks and a transparent, deterministic energy-balance approximation. It does not claim live satellite feeds, real-city sensor measurements, or guaranteed field performance. Results are screening estimates that must be validated with local engineers, arborists, utility clearance checks, public-health staff, and community input before construction.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Built for offline judging. No network calls, no trackers, no external fonts, and no third-party code.</p>
+  </footer>
+
+  <noscript>ShadeCanopy needs JavaScript because every model and audit calculation runs locally in the browser.</noscript>
+</body>
+</html>
