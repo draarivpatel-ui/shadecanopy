@@ -115,6 +115,17 @@ test("CSS contains no external imports", () => {
   assert.equal(/@import/i.test(css), false);
 });
 
+test("narrow viewport grid tracks cannot force page overflow", () => {
+  assert.ok(css.includes(".hero-copy,\n.proof-card,\n.panel,\n.metric-card {\n  min-width: 0;"));
+  const tabletBlock = css.match(/@media \(max-width: 980px\) \{([\s\S]*?)\n\}/);
+  const mobileBlock = css.match(/@media \(max-width: 640px\) \{([\s\S]*?)\n\}/);
+  assert.ok(tabletBlock, "980px media block missing");
+  assert.ok(mobileBlock, "640px media block missing");
+  assert.ok(tabletBlock[1].includes("grid-template-columns: minmax(0, 1fr);"));
+  assert.ok(tabletBlock[1].includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
+  assert.ok(mobileBlock[1].includes("grid-template-columns: minmax(0, 1fr);"));
+});
+
 test("proof card uses aria-live polite", () => {
   assert.match(html, /id="proof-card"[^>]*aria-live="polite"/);
 });
