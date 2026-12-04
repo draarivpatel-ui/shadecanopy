@@ -379,11 +379,21 @@ function renderOptimizer() {
   elements["pareto-table-body"].replaceChildren(...rows);
 }
 
+function activeAuditState() {
+  return {
+    scenarioKey: state.scenarioKey,
+    budgetDollars: state.budgetDollars,
+    placements: copyPlacements(state.placements),
+    selectedCellId: state.selectedCellId,
+    activeInterventionKey: state.activeInterventionKey
+  };
+}
+
 function renderAudit() {
-  auditPack = serializeAuditBrief(buildAuditBrief(optimization));
+  auditPack = serializeAuditBrief(buildAuditBrief(activeAuditState(), { optimization }));
   const verified = verifyAuditDigest(auditPack.json, auditPack.sha256);
   text(elements["audit-digest"], auditPack.sha256);
-  text(elements["audit-status"], verified ? "PASS: canonical JSON digest verified locally." : "FAIL: digest verification failed.");
+  text(elements["audit-status"], verified ? "PASS: active bookmark-plan digest verified locally." : "FAIL: digest verification failed.");
   elements["audit-json-output"].value = auditPack.json;
   elements["audit-csv-output"].value = auditPack.csv;
   elements["audit-markdown-output"].value = auditPack.markdown;
@@ -438,7 +448,7 @@ function updateProofCard() {
     elements["proof-coverage"],
     `${formatTwo(simulation.baseline.shadedWalkwayCoveragePercent)}% to ${formatTwo(simulation.plan.shadedWalkwayCoveragePercent)}%, up ${formatTwo(impact.shadedWalkwayCoveragePointIncrease)} pts`
   );
-  text(elements["proof-heat"], `${formatTwo(impact.heatStressHoursAvoided)} pedestrian-weighted hours`);
+  text(elements["proof-heat"], `${formatTwo(impact.heatStressHoursAvoided)} heat-stress index units`);
   text(elements["proof-water"], `${formatTwo(impact.perEventWaterScreeningQuotient)} index units per 1000 L/year`);
   text(elements["proof-verification"], verified ? "PASS" : "FAIL");
   text(elements["proof-digest"], auditPack.sha256);
@@ -487,6 +497,7 @@ function removeSelectedIntervention() {
 }
 
 async function copyBookmark() {
+  renderAudit();
   const bookmark = encodeBookmark(createBookmarkState({
     scenarioKey: state.scenarioKey,
     budgetDollars: state.budgetDollars,
@@ -502,7 +513,7 @@ async function copyBookmark() {
   }
   try {
     await navigator.clipboard.writeText(bookmark);
-    text(elements["audit-status"], "PASS: bookmark copied to clipboard and digest verified locally.");
+    text(elements["audit-status"], "PASS: bookmark copied; the verified digest covers the scenario, budget, and placements encoded in that bookmark.");
   } catch {
     elements["bookmark-output"].focus();
     elements["bookmark-output"].select();
@@ -518,8 +529,7 @@ function wireEvents() {
     recomputeOptimization({ applyTargetedPlan: true });
   });
   elements["budget-slider"].addEventListener("input", () => {
-    state.budgetDollars = Number(elements["budget-slider"].value);
-    text(elements["budget-output"], formatCurrency(state.budgetDollars));
+    text(elements["budget-output"], formatCurrency(Number(elements["budget-slider"].value)));
   });
   elements["budget-slider"].addEventListener("change", () => {
     state.budgetDollars = Number(elements["budget-slider"].value);

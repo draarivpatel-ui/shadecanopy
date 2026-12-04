@@ -13,7 +13,7 @@ import {
 } from "./thermal-engine.js";
 import { optimizeCoolingPlan } from "./optimizer.js";
 
-export const AUDIT_SCHEMA = "shadecanopy.audit.v1";
+export const AUDIT_SCHEMA = "shadecanopy.audit.v2";
 export const BOOKMARK_SCHEMA = "shadecanopy.bookmark.v1";
 export const BOOKMARK_PREFIX = "#sc=";
 const BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -271,7 +271,7 @@ function metricsSnapshot(summary) {
     meanMeanRadiantTempF: roundMetric(summary.meanMeanRadiantTempF),
     peakWbgtF: roundMetric(summary.peakWbgtF),
     meanWbgtF: roundMetric(summary.meanWbgtF),
-    pedestrianWeightedHeatStressHours: roundMetric(summary.heatStressHours),
+    pedestrianWeightedHeatStressIndexUnits: roundMetric(summary.heatStressHours),
     shadedWalkwayCoveragePercent: roundMetric(summary.shadedWalkwayCoveragePercent),
     priorityShadedWalkwayCoveragePercent: roundMetric(summary.priorityShadedWalkwayCoveragePercent),
     capitalCostDollars: summary.capitalCostDollars,
@@ -282,11 +282,36 @@ function metricsSnapshot(summary) {
   };
 }
 
-export function buildAuditBrief(optimization, options = {}) {
-  if (!optimization || !optimization.targeted || !optimization.targeted.simulation) {
-    throw new Error("A completed optimization result is required");
+export function buildAuditBrief(activeState, options = {}) {
+  if (!activeState || typeof activeState !== "object" || Array.isArray(activeState)) {
+    throw new Error("A bookmark-compatible active plan state is required");
   }
-  const simulation = optimization.targeted.simulation;
+  for (const key of ["scenarioKey", "budgetDollars", "placements"]) {
+    if (!(key in activeState)) {
+      throw new Error(`Active plan state is missing ${key}`);
+    }
+  }
+  const bookmarkState = createBookmarkState({
+    scenarioKey: activeState.scenarioKey,
+    budgetDollars: activeState.budgetDollars,
+    placements: activeState.placements,
+    selectedCellId: activeState.selectedCellId ?? null,
+    activeInterventionKey: activeState.activeInterventionKey ?? "native-shade-tree"
+  });
+  const scenario = SCENARIOS[bookmarkState.scenarioKey];
+  const simulation = simulateNeighborhood(scenario, bookmarkState.placements);
+  const optimization = options.optimization || null;
+  if (optimization && (!optimization.targeted || !optimization.targeted.simulation || !optimization.comparison)) {
+    throw new Error("Optimizer reference must be a completed optimization result");
+  }
+  if (optimization && (optimization.scenario.key !== scenario.key || optimization.budgetDollars !== bookmarkState.budgetDollars)) {
+    throw new Error("Optimizer reference does not match the active scenario and budget");
+  }
+  const bookmarkPlanState = {
+    scenarioKey: bookmarkState.scenarioKey,
+    budgetDollars: bookmarkState.budgetDollars,
+    placements: bookmarkState.placements
+  };
   const placements = Object.entries(simulation.placements).map(([cellId, interventionKey]) => {
     const cell = getCellById(cellId);
     return {
@@ -298,18 +323,31 @@ export function buildAuditBrief(optimization, options = {}) {
       upfrontCostDollars: INTERVENTIONS[interventionKey].upfrontCostDollars
     };
   });
+  const optimizerReference = optimization ? {
+    referenceOnly: true,
+    label: "Reference optimizer comparison only. Active-plan metrics and placements above are recomputed from the bookmark plan state, whether that state was optimizer-generated or manually edited.",
+    optimizerVersion: optimization.optimizerVersion,
+    naiveStrategy: optimization.naive.strategy,
+    targetedStrategy: optimization.targeted.strategy,
+    naiveBenefitScore: roundMetric(optimization.naive.benefitScore),
+    greedyBenefitScore: roundMetric(optimization.greedy.benefitScore),
+    targetedBenefitScore: roundMetric(optimization.targeted.benefitScore),
+    targetedVersusNaiveBenefitRatio: roundMetric(optimization.comparison.targetedVersusNaiveBenefitRatio),
+    targetedAtLeastNaive: optimization.comparison.targetedAtLeastNaive,
+    exactAtLeastGreedy: optimization.comparison.exactAtLeastGreedy,
+    activePlanIsOptimizerTargeted: canonicalize(bookmarkState.placements) === canonicalize(optimization.targeted.placements)
+  } : null;
   return {
     schema: AUDIT_SCHEMA,
     generatedBy: "ShadeCanopy deterministic offline planning studio",
     modelVersion: simulation.modelVersion,
-    optimizerVersion: optimization.optimizerVersion,
     deterministic: true,
-    syntheticModelDisclosure: "Illustrative synthetic neighborhood blocks and scenario physics are used for planning education. Values are modelled estimates, not live satellite feeds, sensor observations, or a promise of field performance.",
+    syntheticModelDisclosure: "Illustrative synthetic neighborhood blocks and scenario physics are used for planning education. Values are relative screening estimates, not live satellite feeds, sensor observations, validated health evidence, municipal performance evidence, or a promise of field performance.",
     contest: {
       name: "The Earth Prize 2027",
       cashPrizeUsd: 10000,
       submissionCloseDate: "2027-01-31",
-      demoUrlPlaceholder: "https://aariv.xyz/shadecanopy/"
+      publicDemoStatus: "No live public demo URL is asserted in this offline audit."
     },
     grid: {
       rows: GRID_ROWS,
@@ -317,50 +355,51 @@ export function buildAuditBrief(optimization, options = {}) {
       cellCount: NEIGHBORHOOD_GRID.length
     },
     scenario: {
-      key: optimization.scenario.key,
-      label: optimization.scenario.label,
-      airTemperatureF: optimization.scenario.airTemperatureF,
-      solarIrradianceWm2: optimization.scenario.solarIrradianceWm2,
-      relativeHumidity: optimization.scenario.relativeHumidity,
-      windSpeedMps: optimization.scenario.windSpeedMps,
-      sunlitHours: optimization.scenario.sunlitHours
+      key: scenario.key,
+      label: scenario.label,
+      airTemperatureF: scenario.airTemperatureF,
+      solarIrradianceWm2: scenario.solarIrradianceWm2,
+      relativeHumidity: scenario.relativeHumidity,
+      windSpeedMps: scenario.windSpeedMps,
+      sunlitHours: scenario.sunlitHours
     },
-    budgetDollars: optimization.budgetDollars,
+    budgetDollars: bookmarkState.budgetDollars,
+    auditScope: "The digest covers this complete brief. Active-plan metrics and placements are recomputed from bookmarkPlanState. Bookmark selectedCellId and activeInterventionKey are interface restoration hints, not physical plan inputs, so they are validated for bookmark safety but intentionally outside bookmarkPlanState.",
+    bookmarkPlanState,
     baselineMetrics: metricsSnapshot(simulation.baseline),
-    targetedPlanMetrics: metricsSnapshot(simulation.plan),
+    activePlanMetrics: metricsSnapshot(simulation.plan),
     modelledImpact: {
       peakSurfaceTempDropF: roundMetric(simulation.impact.peakSurfaceTempDropF),
       meanSurfaceTempDropF: roundMetric(simulation.impact.meanSurfaceTempDropF),
       peakMeanRadiantTempDropF: roundMetric(simulation.impact.peakMeanRadiantTempDropF),
       peakWbgtDropF: roundMetric(simulation.impact.peakWbgtDropF),
-      pedestrianWeightedHeatStressHoursAvoided: roundMetric(simulation.impact.heatStressHoursAvoided),
+      pedestrianWeightedHeatStressIndexUnitsAvoided: roundMetric(simulation.impact.heatStressHoursAvoided),
       shadedWalkwayCoveragePointIncrease: roundMetric(simulation.impact.shadedWalkwayCoveragePointIncrease),
       priorityShadedWalkwayCoveragePointIncrease: roundMetric(simulation.impact.priorityShadedWalkwayCoveragePointIncrease),
       perEventWaterScreeningQuotient: roundMetric(simulation.impact.perEventWaterScreeningQuotient),
       co2eSequestration10yrKg: simulation.impact.co2eSequestration10yrKg
     },
-    optimizerComparison: {
-      naiveStrategy: optimization.naive.strategy,
-      targetedStrategy: optimization.targeted.strategy,
-      naiveBenefitScore: roundMetric(optimization.naive.benefitScore),
-      greedyBenefitScore: roundMetric(optimization.greedy.benefitScore),
-      targetedBenefitScore: roundMetric(optimization.targeted.benefitScore),
-      targetedVersusNaiveBenefitRatio: roundMetric(optimization.comparison.targetedVersusNaiveBenefitRatio),
-      targetedAtLeastNaive: optimization.comparison.targetedAtLeastNaive,
-      exactAtLeastGreedy: optimization.comparison.exactAtLeastGreedy
+    impactFraming: {
+      meanRadiantTemperature: "Relative screening proxy, not a validated radiant-environment measurement.",
+      wetBulbGlobeTemperature: "Relative screening proxy using simple surface-air blends, not certified exposure or health evidence.",
+      heatStressIndex: "Single peak-period person-hour index using illustrative exposed-person counts; not annualized and not measured exposure.",
+      perEventWaterScreeningQuotient: "Single-event index reduction divided by annual water demand in thousands of liters; the time bases intentionally remain visible, so this is not a validated water-efficiency ratio."
     },
+    optimizerReference,
     placements,
     formulas: {
+      effectiveCanopyTransmittance: "(1 - coverage fraction) + coverage fraction x treated-area canopy transmittance",
+      effectiveEvapotranspirationCoolingWm2: "coverage fraction x treated-area intervention evapotranspiration cooling",
       absorbedSolarWm2: "area-weighted untreated and treated absorbed solar; each area fraction uses its own canopy transmittance and albedo",
       surfaceTemperature: "area-weighted untreated and treated steady-state surface temperature; untreated area remains at baseline",
       meanRadiantTemperature: "area-weighted untreated and treated MRT proxy; each uses air temperature plus 0.58 times the surface-to-air difference",
       wbgtProxy: "area-weighted 0.7 x wet bulb + 0.2 x globe proxy + 0.1 x dry bulb",
-      heatStressHours: "area-weighted nonlinear heat-stress exposure index; untreated area receives no intervention benefit",
+      heatStressIndex: "area-weighted nonlinear heat-stress exposure index; untreated area receives no intervention benefit",
       optimizer: "exact dynamic programming over one intervention per cell, constrained by integer upfront dollars, plus a greedy benchmark and cost-benefit Pareto scan",
-      planningBenefit: "planning weight x hotspot multiplier x (2.15 x surface drop + 1.25 x MRT drop + 3.4 x WBGT drop + 9 x heat-stress-hours drop) + 0.13 x shade gain + 1.25 x metric tons direct CO2e + severe hotspot benefit"
+      planningBenefit: "planning weight x hotspot multiplier x (2.15 x surface drop + 1.25 x MRT drop + 3.4 x WBGT drop + 9 x heat-stress-index drop) + 0.13 x shade gain + 1.25 x metric tons direct CO2e + severe hotspot benefit"
     },
     assumptions: Array.from(simulation.assumptions),
-    auditNote: options.auditNote || "No timestamp is embedded, so identical inputs produce an identical canonical digest."
+    auditNote: options.auditNote || "No timestamp is embedded, so identical active plan states produce an identical canonical digest."
   };
 }
 
@@ -382,14 +421,19 @@ export function serializeAuditBrief(brief) {
     ["budget", "capital dollars", brief.budgetDollars],
     ["impact", "peak surface drop deg F", brief.modelledImpact.peakSurfaceTempDropF],
     ["impact", "mean surface drop deg F", brief.modelledImpact.meanSurfaceTempDropF],
-    ["impact", "pedestrian-weighted heat-stress hours avoided", brief.modelledImpact.pedestrianWeightedHeatStressHoursAvoided],
+    ["impact", "peak-period pedestrian-weighted heat-stress index units avoided", brief.modelledImpact.pedestrianWeightedHeatStressIndexUnitsAvoided],
     ["impact", "shaded walkway coverage point increase", brief.modelledImpact.shadedWalkwayCoveragePointIncrease],
     ["impact", "per-event heat-stress index units per 1000 L/year water demand", brief.modelledImpact.perEventWaterScreeningQuotient],
     ["impact", "10-year direct CO2e sequestration kg", brief.modelledImpact.co2eSequestration10yrKg],
-    ["optimizer", "targeted benefit score", brief.optimizerComparison.targetedBenefitScore],
-    ["optimizer", "naive benefit score", brief.optimizerComparison.naiveBenefitScore],
-    ["optimizer", "targeted versus naive ratio", brief.optimizerComparison.targetedVersusNaiveBenefitRatio]
   ];
+  if (brief.optimizerReference) {
+    rows.push(
+      ["optimizer reference", "targeted benefit score", brief.optimizerReference.targetedBenefitScore],
+      ["optimizer reference", "naive benefit score", brief.optimizerReference.naiveBenefitScore],
+      ["optimizer reference", "targeted versus naive ratio", brief.optimizerReference.targetedVersusNaiveBenefitRatio],
+      ["optimizer reference", "active plan is optimizer targeted", brief.optimizerReference.activePlanIsOptimizerTargeted]
+    );
+  }
   for (const placement of brief.placements) {
     rows.push(["placement", placement.cellId, `${placement.interventionKey} on ${placement.landUse} costs ${placement.upfrontCostDollars}`]);
   }
@@ -410,20 +454,26 @@ export function serializeAuditBrief(brief) {
     `| Peak air temperature | ${brief.scenario.airTemperatureF} deg F |`,
     `| Budget | \`$${brief.budgetDollars.toLocaleString("en-US")}\` |`,
     "",
+    "## Active Bookmark Plan State",
+    "",
+    `Placements digested: ${brief.placements.length}. ${brief.auditScope}`,
+    "",
     "## Modelled Impact",
     "",
     "| Metric | Value |",
     "| --- | ---: |",
     `| Peak surface temperature drop | ${brief.modelledImpact.peakSurfaceTempDropF} deg F |`,
     `| Mean surface temperature drop | ${brief.modelledImpact.meanSurfaceTempDropF} deg F |`,
-    `| Pedestrian-weighted heat-stress hours avoided | ${brief.modelledImpact.pedestrianWeightedHeatStressHoursAvoided} |`,
+    `| Peak-period heat-stress screening index reduction | ${brief.modelledImpact.pedestrianWeightedHeatStressIndexUnitsAvoided} index units |`,
     `| Shaded walkway coverage increase | ${brief.modelledImpact.shadedWalkwayCoveragePointIncrease} percentage points |`,
     `| Per-event water screening quotient | ${brief.modelledImpact.perEventWaterScreeningQuotient} index units per 1000 L/year |`,
     `| Direct 10-year CO2e sequestration | ${brief.modelledImpact.co2eSequestration10yrKg} kg |`,
     "",
-    "## Optimizer Check",
+    "## Optimizer Reference Check",
     "",
-    `Naive score ${brief.optimizerComparison.naiveBenefitScore}; targeted score ${brief.optimizerComparison.targetedBenefitScore}; ratio ${brief.optimizerComparison.targetedVersusNaiveBenefitRatio}.`,
+    brief.optimizerReference
+      ? `Reference only. Naive score ${brief.optimizerReference.naiveBenefitScore}; targeted score ${brief.optimizerReference.targetedBenefitScore}; ratio ${brief.optimizerReference.targetedVersusNaiveBenefitRatio}. Active plan is optimizer targeted: ${brief.optimizerReference.activePlanIsOptimizerTargeted}.`
+      : "No optimizer reference was supplied for this active-plan brief.",
     "",
     "## Disclosure",
     "",
@@ -716,15 +766,30 @@ export function runDeterministicSelfTests() {
       expect(result.paretoFrontier[index].costDollars >= result.paretoFrontier[index - 1].costDollars, "frontier costs out of order");
     }
   }));
+  const activeAuditState = (result, placements = result.targeted.placements) => ({
+    scenarioKey: result.scenario.key,
+    budgetDollars: result.budgetDollars,
+    placements,
+    selectedCellId: null,
+    activeInterventionKey: "native-shade-tree"
+  });
   tests.push(selfTest("audit-digest", "Audit digest verifies", () => {
     const result = optimizeCoolingPlan({ budgetDollars: 12000 });
-    const serialized = serializeAuditBrief(buildAuditBrief(result));
+    const serialized = serializeAuditBrief(buildAuditBrief(activeAuditState(result), { optimization: result }));
     expect(verifyAuditDigest(serialized.json, serialized.sha256), "digest did not verify");
   }));
   tests.push(selfTest("audit-repeat", "Audit output repeats deterministically", () => {
     const first = optimizeCoolingPlan({ budgetDollars: 12000 });
     const second = optimizeCoolingPlan({ budgetDollars: 12000 });
-    expect(serializeAuditBrief(buildAuditBrief(first)).sha256 === serializeAuditBrief(buildAuditBrief(second)).sha256, "digest changed across identical runs");
+    expect(serializeAuditBrief(buildAuditBrief(activeAuditState(first), { optimization: first })).sha256 === serializeAuditBrief(buildAuditBrief(activeAuditState(second), { optimization: second })).sha256, "digest changed across identical runs");
+  }));
+  tests.push(selfTest("audit-manual-state", "Audit digest follows manual bookmark placements", () => {
+    const result = optimizeCoolingPlan({ budgetDollars: 12000 });
+    const targeted = serializeAuditBrief(buildAuditBrief(activeAuditState(result), { optimization: result }));
+    const manual = serializeAuditBrief(buildAuditBrief(activeAuditState(result, { r2c1: "native-shade-tree" }), { optimization: result }));
+    expect(targeted.sha256 !== manual.sha256, "manual plan digest did not change");
+    expect(manual.brief.placements.length === 1 && manual.brief.placements[0].cellId === "r2c1", "manual placement missing from audit");
+    expect(manual.brief.optimizerReference.activePlanIsOptimizerTargeted === false, "manual plan falsely matched optimizer reference");
   }));
   tests.push(selfTest("scenario-preset", "Judge preset is 102 deg F", () => {
     expect(SCENARIOS["heatwave-school-corridor"].airTemperatureF === 102, "preset temperature mismatch");

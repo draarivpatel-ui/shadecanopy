@@ -21,8 +21,19 @@ import {
 import { SCENARIOS } from "../src/thermal-engine.js";
 import { optimizeCoolingPlan } from "../src/optimizer.js";
 
+function activeStateFor(result, placements = result.targeted.placements) {
+  return {
+    scenarioKey: result.scenario.key,
+    budgetDollars: result.budgetDollars,
+    placements,
+    selectedCellId: null,
+    activeInterventionKey: "native-shade-tree"
+  };
+}
+
 const optimization = optimizeCoolingPlan({ budgetDollars: 12000 });
-const auditPack = serializeAuditBrief(buildAuditBrief(optimization));
+const activeState = activeStateFor(optimization);
+const auditPack = serializeAuditBrief(buildAuditBrief(activeState, { optimization }));
 
 const shaVectors = [
   ["", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
@@ -262,8 +273,8 @@ test("audit digest is 64 lowercase hexadecimal characters", () => {
 
 test("reference judge audit digest matches corrected coverage-weighted physics", () => {
   const referenceOptimization = optimizeCoolingPlan({ budgetDollars: 25000 });
-  const referencePack = serializeAuditBrief(buildAuditBrief(referenceOptimization));
-  assert.equal(referencePack.sha256, "33acb3427faa0aa429d3ced3654d8ac4d4da8e820e1f1cf454dbdbcf8ebff184");
+  const referencePack = serializeAuditBrief(buildAuditBrief(activeStateFor(referenceOptimization), { optimization: referenceOptimization }));
+  assert.equal(referencePack.sha256, "16fc80dc6108332cb6fd27fa96e497a67067193de44f0dc6e219bd968beeadb9");
 });
 
 test("audit digest verifies against canonical JSON", () => {
@@ -283,8 +294,8 @@ test("audit canonical JSON round-trips to the same object value", () => {
 });
 
 test("audit JSON is deterministic across repeated serialization", () => {
-  const first = serializeAuditBrief(buildAuditBrief(optimization));
-  const second = serializeAuditBrief(buildAuditBrief(optimization));
+  const first = serializeAuditBrief(buildAuditBrief(activeState, { optimization }));
+  const second = serializeAuditBrief(buildAuditBrief(activeState, { optimization }));
   assert.equal(first.json, second.json);
   assert.equal(first.sha256, second.sha256);
 });
@@ -309,6 +320,37 @@ test("audit brief records the fixed Earth Prize metadata", () => {
   assert.equal(auditPack.brief.contest.name, "The Earth Prize 2027");
   assert.equal(auditPack.brief.contest.cashPrizeUsd, 10000);
   assert.equal(auditPack.brief.contest.submissionCloseDate, "2027-01-31");
+});
+
+test("audit active-plan state matches the bookmark plan exactly", () => {
+  assert.deepEqual(auditPack.brief.bookmarkPlanState, {
+    scenarioKey: activeState.scenarioKey,
+    budgetDollars: activeState.budgetDollars,
+    placements: optimization.targeted.placements
+  });
+  assert.equal(auditPack.brief.optimizerReference.activePlanIsOptimizerTargeted, true);
+});
+
+test("manual bookmark placements produce a different honest audit digest", () => {
+  const manualState = activeStateFor(optimization, { r2c1: "native-shade-tree" });
+  const manualPack = serializeAuditBrief(buildAuditBrief(manualState, { optimization }));
+  assert.notEqual(manualPack.sha256, auditPack.sha256);
+  assert.equal(manualPack.brief.placements.length, 1);
+  assert.equal(manualPack.brief.placements[0].cellId, "r2c1");
+  assert.equal(manualPack.brief.activePlanMetrics.capitalCostDollars, 3200);
+  assert.equal(manualPack.brief.optimizerReference.activePlanIsOptimizerTargeted, false);
+});
+
+test("audit rejects an optimizer reference from a different budget", () => {
+  assert.throws(
+    () => buildAuditBrief({ ...activeState, budgetDollars: 5000 }, { optimization }),
+    /does not match the active scenario and budget/
+  );
+});
+
+test("audit brief does not assert an unverified live demo URL", () => {
+  assert.equal(auditPack.json.includes("https://"), false);
+  assert.equal("demoUrlPlaceholder" in auditPack.brief.contest, false);
 });
 
 test("audit brief placements are row-major sorted", () => {

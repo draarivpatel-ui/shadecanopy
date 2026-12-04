@@ -14,8 +14,8 @@
 - Contest: The Earth Prize 2027
 - Regional implementation award target: `$10,000`
 - Submission close date: January 31, 2027
-- Demo URL placeholder: https://aariv.xyz/shadecanopy/
-- Demo status: unverified placeholder. Do not submit as a live link until deployed and checked.
+- Demo URL evidence: [blank until deployment is live and independently checked]
+- Demo status: no live public demo is asserted in this repository
 - Public repository status: [AARIV TO FILL OR MARK NOT PUBLIC]
 - Artifact type: local offline browser prototype for synthetic heat-mitigation planning
 
@@ -194,7 +194,7 @@ Corrected coverage-weighted reference output:
 | Targeted planning benefit score | 3,510.3 |
 | Naive uniform-spend planning benefit score | 1,012.0 |
 | Targeted versus naive benefit ratio | 3.5x |
-| Reference SHA-256 audit digest | `33acb3427faa0aa429d3ced3654d8ac4d4da8e820e1f1cf454dbdbcf8ebff184` |
+| Reference SHA-256 audit digest | `16fc80dc6108332cb6fd27fa96e497a67067193de44f0dc6e219bd968beeadb9` |
 
 Reference placement list:
 

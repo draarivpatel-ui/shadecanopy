@@ -88,23 +88,6 @@ a {
   letter-spacing: -0.055em;
 }
 
-.lede {
-  max-width: 48rem;
-  margin: 0;
-  color: #35443b;
-  font-size: clamp(1.05rem, 1.7vw, 1.28rem);
-}
-
-.eyebrow,
-.card-kicker {
-  margin: 0 0 0.6rem;
-  color: var(--green);
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .hero-actions,
 .button-row {
   display: flex;

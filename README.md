@@ -2,11 +2,11 @@
 
 ShadeCanopy is an offline, deterministic environmental engineering browser studio for heat mitigation planning around schools, transit stops, clinic walks, residential streets, and asphalt lots. It is designed as a contest-grade prototype for The Earth Prize 2027.
 
-The studio compares a naive uniform-spend baseline with a hotspot-targeted cooling portfolio under a hard municipal capital budget. Every calculation runs locally in plain JavaScript. There are no external dependencies, no network calls, no external fonts, no analytics, and no build step.
+The studio compares a naive uniform-spend baseline with a hotspot-targeted cooling portfolio under a hard capital budget in a synthetic planning scenario. Every calculation runs locally in plain JavaScript. There are no external dependencies, no network calls, no external fonts, no analytics, and no build step.
 
 ## Important model boundary
 
-ShadeCanopy uses synthetic and illustrative neighborhood blocks. It is a transparent physical energy-balance and municipal-budget planning model. It does not use or claim live satellite feeds, real-city sensor measurements, parcel data, or measured health outcomes. All outputs are screening estimates that require local engineering, arboricultural, utility, public-health, and community validation before any real installation.
+ShadeCanopy uses synthetic and illustrative neighborhood blocks. It is a transparent screening model with a simplified surface energy balance and capital allocator. It is not a validated municipal performance, public-health, or engineering tool. It does not use or claim live satellite feeds, real-city sensor measurements, parcel data, or measured health outcomes. All outputs are relative screening estimates that require local engineering, arboricultural, utility, public-health, and community validation before any real installation.
 
 ## Quick start
 
@@ -14,7 +14,7 @@ ShadeCanopy uses synthetic and illustrative neighborhood blocks. It is a transpa
 node serve.mjs
 ```
 
-Open the printed local address. The app also consists of static files, so any offline static file server can host it.
+Open the printed local address. Do not double-click `index.html` because browsers block module scripts on many `file://` pages. The app also consists of static files, so any offline static file server can host it.
 
 Run the deterministic test suite:
 
@@ -38,7 +38,7 @@ Open `index.html` through the local server and select **1-Click Run 30s Judge De
 2. Uses a fixed `$25,000` capital budget.
 3. Runs the real exact hotspot-targeted portfolio optimizer.
 4. Compares it with the naive spatially uniform product-rotation baseline.
-5. Reports peak surface temperature drop, shaded-walkway coverage change, pedestrian-weighted heat-stress hours avoided, the per-event water screening quotient, and a verified SHA-256 audit digest.
+5. Reports peak surface temperature drop, shaded-walkway coverage change, pedestrian-weighted heat-stress index units avoided, the per-event water screening quotient, and a verified SHA-256 audit digest.
 
 ## Project structure
 
@@ -112,7 +112,7 @@ These deterministic values come from thermal model `shadecanopy-thermal-1.1.0` a
 | Per-event water screening quotient | 9.8 person-hour index units per 1,000 L/year, not annualized |
 | Direct 10-year CO2e sequestration | 2,600 kg |
 | Planning benefit score | 3,510.3 targeted versus 1,012.0 naive, a 3.5x ratio |
-| Reference SHA-256 audit digest | `33acb3427faa0aa429d3ced3654d8ac4d4da8e820e1f1cf454dbdbcf8ebff184` |
+| Reference SHA-256 audit digest | `16fc80dc6108332cb6fd27fa96e497a67067193de44f0dc6e219bd968beeadb9` |
 
 The per-event water screening quotient divides one scenario's peak-period exposure-index reduction by annual water demand. It is useful only as a reproducible screening quotient; it is not an annual water-efficiency performance claim. Peak values are grid-wide extrema and may come from different cells before and after treatment.
 
@@ -138,7 +138,7 @@ The exact allocator produces the ShadeCanopy Hotspot-Targeted Plan and a cost-be
 - Rejection of malformed, overlong, whitespace-bearing, schema-mismatched, and unknown-cell bookmark input
 - More than 20 deterministic in-page self-tests
 
-No timestamp is written into the audit object, so identical inputs produce identical canonical JSON and identical digests.
+No timestamp is written into the audit object, so identical inputs produce identical canonical JSON and identical digests. The browser audit brief is recomputed from the active bookmark plan state, so manual placements are digested as manual placements. Optimizer scores are included only in a clearly labelled reference section.
 
 ## Accessibility and offline hygiene
 

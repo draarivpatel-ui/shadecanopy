@@ -16,9 +16,7 @@
   <header class="hero">
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">Offline deterministic environmental engineering studio</p>
         <h1>ShadeCanopy turns a fixed school heat budget into a measurable cooling plan.</h1>
-        <p class="lede">Synthetic neighborhood blocks, transparent surface energy balance physics, and exact budget-constrained optimization help a school district decide where shade, reflective pavement, bioswales, and canopy structures can do the most good.</p>
         <div class="hero-actions" aria-label="Primary actions">
           <button class="button primary" id="run-demo" type="button">1-Click Run 30s Judge Demo</button>
           <a class="button secondary" href="#workbench">Open the workbench</a>
@@ -31,7 +29,6 @@
       </div>
 
       <section class="proof-card" id="proof-card" aria-live="polite" aria-labelledby="proof-title">
-        <p class="card-kicker">Verified judge proof</p>
         <h2 id="proof-title">Heatwave School Corridor</h2>
         <p id="proof-status">Ready. Run the judge demo to load the 102 deg F preset and verify the optimized plan.</p>
         <dl class="proof-metrics">
@@ -44,7 +41,7 @@
             <dd id="proof-coverage">Not run</dd>
           </div>
           <div>
-            <dt>Heat-stress hours avoided</dt>
+            <dt>Heat-stress index avoided</dt>
             <dd id="proof-heat">Not run</dd>
           </div>
           <div>
@@ -66,7 +63,6 @@
     <section class="panel controls-panel" aria-labelledby="controls-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Workbench controls</p>
           <h2 id="controls-title">Scenario, budget, and intervention palette</h2>
         </div>
         <p class="section-note">All calculations run locally in this browser tab.</p>
@@ -112,7 +108,7 @@
         <p id="metric-peak">Computing</p>
       </article>
       <article class="metric-card">
-        <h3>Heat stress avoided</h3>
+        <h3>Heat-stress index avoided</h3>
         <p id="metric-heat">Computing</p>
       </article>
       <article class="metric-card">
@@ -125,7 +121,6 @@
       <section class="panel heatmap-panel" aria-labelledby="heatmap-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Interactive thermal heatmap</p>
             <h2 id="heatmap-heading">8 by 6 synthetic neighborhood block grid</h2>
           </div>
           <p class="section-note">Select a cell to inspect it. Click the same cell again or use the button to place the selected intervention.</p>
@@ -141,13 +136,12 @@
       </section>
 
       <aside class="panel inspector-panel" aria-labelledby="inspector-title">
-        <p class="eyebrow">Cell inspector</p>
         <h2 id="inspector-title">No cell selected</h2>
         <dl class="inspector-list">
           <div><dt>Land use</dt><dd id="inspect-land">Select a cell</dd></div>
           <div><dt>Baseline surface</dt><dd id="inspect-base">Select a cell</dd></div>
           <div><dt>Current surface</dt><dd id="inspect-current">Select a cell</dd></div>
-          <div><dt>Mean radiant temperature</dt><dd id="inspect-mrt">Select a cell</dd></div>
+          <div><dt>MRT screening proxy</dt><dd id="inspect-mrt">Select a cell</dd></div>
           <div><dt>WBGT proxy</dt><dd id="inspect-wbgt">Select a cell</dd></div>
           <div><dt>Placed intervention</dt><dd id="inspect-intervention">None</dd></div>
           <div><dt>Shaded walkway</dt><dd id="inspect-shade">Select a cell</dd></div>
@@ -163,7 +157,6 @@
     <section class="panel" aria-labelledby="compare-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Documented intervention physics</p>
           <h2 id="compare-title">Cooling intervention comparison</h2>
         </div>
         <p class="section-note">Direct sequestration only; indirect energy savings are not double-counted.</p>
@@ -190,7 +183,6 @@
     <section class="panel" aria-labelledby="optimizer-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Optimizer evidence</p>
           <h2 id="optimizer-title">Targeted plan versus naive uniform spend</h2>
         </div>
         <p class="section-note">Exact dynamic programming uses one intervention per cell and a hard integer-dollar budget cap.</p>
@@ -216,10 +208,9 @@
     <section class="panel" aria-labelledby="audit-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Repeatable audit</p>
           <h2 id="audit-title">Canonical brief, bookmark, and self-tests</h2>
         </div>
-        <p class="section-note">No timestamp is embedded, so the same inputs reproduce the same digest.</p>
+        <p class="section-note">No timestamp is embedded. The digest is recomputed from the active bookmark plan state.</p>
       </div>
       <div class="audit-grid">
         <div>
@@ -252,9 +243,8 @@
     </section>
 
     <section class="panel disclosure-panel" aria-labelledby="disclosure-title">
-      <p class="eyebrow">Honest model boundary</p>
       <h2 id="disclosure-title">Synthetic planning model, not a live measurement system</h2>
-      <p>ShadeCanopy uses illustrative neighborhood blocks and a transparent, deterministic energy-balance approximation. It does not claim live satellite feeds, real-city sensor measurements, or guaranteed field performance. Results are screening estimates that must be validated with local engineers, arborists, utility clearance checks, public-health staff, and community input before construction.</p>
+      <p>ShadeCanopy uses illustrative neighborhood blocks and a transparent, deterministic energy-balance approximation. MRT, WBGT, heat-stress, and water quotient outputs are relative screening indices, not validated health exposure, municipal performance, or field measurements. The per-event quotient compares one heat event with annual water demand and is not annualized efficiency evidence. Results must be validated with local engineers, arborists, utility clearance checks, public-health staff, and community input before construction.</p>
     </section>
   </main>
 

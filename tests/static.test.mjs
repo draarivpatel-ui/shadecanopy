@@ -193,6 +193,20 @@ test("app decodes the #sc= bookmark on startup", () => {
   assert.ok(app.includes("decodeBookmark"));
 });
 
+test("interface does not use eyebrow, kicker, or lede helper text", () => {
+  assert.equal(html.includes('class="eyebrow"'), false);
+  assert.equal(html.includes('class="card-kicker"'), false);
+  assert.equal(html.includes('class="lede"'), false);
+});
+
+test("budget slider input does not mutate plan state before change", () => {
+  const inputIndex = app.indexOf('elements["budget-slider"].addEventListener("input"');
+  const changeIndex = app.indexOf('elements["budget-slider"].addEventListener("change"');
+  assert.ok(inputIndex >= 0 && changeIndex > inputIndex);
+  const inputHandler = app.slice(inputIndex, changeIndex);
+  assert.equal(inputHandler.includes("state.budgetDollars"), false);
+});
+
 test("thermal engine exposes the required 102 deg F preset", () => {
   assert.ok(thermal.includes('airTemperatureF: 102'));
 });
@@ -247,9 +261,10 @@ test("submission includes the closing date", () => {
   assert.ok(submission.includes("January 31, 2027"));
 });
 
-test("submission labels the demo placeholder as unverified", () => {
-  assert.ok(submission.includes("https://aariv.xyz/shadecanopy/"));
-  assert.ok(submission.includes("unverified placeholder"));
+test("submission does not assert an unverified live demo URL", () => {
+  assert.equal(submission.includes("https://aariv.xyz/shadecanopy/"), false);
+  assert.ok(submission.includes("Demo URL evidence"));
+  assert.ok(submission.includes("no live public demo is asserted"));
 });
 
 for (const section of ["Use boundary", "The Problem", "Dig Deeper - Problem Discovery", "Your Idea", "Create", "Validate Your Solution", "Implementation and Funding", "The Pitch", "Verified simulator reference facts", "Required real-world evidence checklist"]) {
