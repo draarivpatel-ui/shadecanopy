@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -19,6 +19,7 @@ const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 
 const excludedDirectoryNames = new Set([".git", "node_modules"]);
 const excludedFileNames = new Set([".DS_Store"]);
+const binaryFileExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".stl", ".3mf", ".zip"]);
 
 function projectFiles(directory = root) {
   const files = [];
@@ -36,7 +37,11 @@ function projectFiles(directory = root) {
   return files;
 }
 
-for (const file of ["index.html", "styles.css", "serve.mjs", "src/app.js", "src/thermal-engine.js", "src/optimizer.js", "src/audit.js", "README.md", "EARTH_PRIZE_SUBMISSION.md", "LICENSE", "package.json"]) {
+function textProjectFiles(directory = root) {
+  return projectFiles(directory).filter((file) => !binaryFileExtensions.has(extname(file).toLowerCase()));
+}
+
+for (const file of ["index.html", "styles.css", "serve.mjs", "favicon.svg", "src/app.js", "src/thermal-engine.js", "src/optimizer.js", "src/audit.js", "README.md", "EARTH_PRIZE_SUBMISSION.md", "LICENSE", "package.json", "docs/preview-desktop.png", "docs/preview-mobile.png"]) {
   test(`required project file exists: ${file}`, () => {
     assert.ok(statSync(join(root, file)).isFile());
   });
@@ -71,7 +76,6 @@ for (const directive of [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
   "worker-src 'none'"
 ]) {
   test(`CSP includes ${directive}`, () => {
@@ -79,6 +83,23 @@ for (const directive of [
     assert.ok(server.includes(directive));
   });
 }
+
+test("server CSP includes frame-ancestors none", () => {
+  assert.ok(server.includes("frame-ancestors 'none'"));
+});
+
+test("meta CSP omits directives invalid in meta delivery", () => {
+  const metaCsp = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/);
+  assert.ok(metaCsp, "CSP meta tag missing");
+  assert.equal(metaCsp[1].includes("frame-ancestors"), false);
+  assert.equal(metaCsp[1].includes("sandbox"), false);
+  assert.equal(metaCsp[1].includes("report-uri"), false);
+});
+
+test("HTML declares a local SVG favicon", () => {
+  assert.ok(html.includes('<link rel="icon" href="favicon.svg" type="image/svg+xml">'));
+  assert.ok(statSync(join(root, "favicon.svg")).isFile());
+});
 
 test("HTML uses one local module script", () => {
   const scripts = html.match(/<script\b[^>]*>/g) || [];
@@ -302,21 +323,21 @@ test("license is the MIT license", () => {
 });
 
 test("project files contain no en or em dash characters", () => {
-  for (const file of projectFiles()) {
+  for (const file of textProjectFiles()) {
     const contents = readFileSync(file, "utf8");
     assert.equal(/[\u2013\u2014]/u.test(contents), false, relative(root, file));
   }
 });
 
 test("project files contain no emoji pictographs", () => {
-  for (const file of projectFiles()) {
+  for (const file of textProjectFiles()) {
     const contents = readFileSync(file, "utf8");
     assert.equal(/\p{Extended_Pictographic}/u.test(contents), false, relative(root, file));
   }
 });
 
 test("project files use only ASCII characters", () => {
-  for (const file of projectFiles()) {
+  for (const file of textProjectFiles()) {
     const contents = readFileSync(file, "utf8");
     assert.equal(/[^\x00-\x7F]/.test(contents), false, relative(root, file));
   }
@@ -324,7 +345,7 @@ test("project files use only ASCII characters", () => {
 
 test("project files contain no CDN asset URLs", () => {
   const cdnPattern = /https?:\/\/(?:www\.)?(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/i;
-  for (const file of projectFiles()) {
+  for (const file of textProjectFiles()) {
     const contents = readFileSync(file, "utf8");
     assert.equal(cdnPattern.test(contents), false, relative(root, file));
   }

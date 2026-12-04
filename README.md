@@ -40,11 +40,14 @@ Open `index.html` through the local server and select **1-Click Run 30s Judge De
 4. Compares it with the naive spatially uniform product-rotation baseline.
 5. Reports peak surface temperature drop, shaded-walkway coverage change, pedestrian-weighted heat-stress index units avoided, the per-event water screening quotient, and a verified SHA-256 audit digest.
 
+Gallery previews captured after the verified judge demo live at `docs/preview-desktop.png` and `docs/preview-mobile.png`.
+
 ## Project structure
 
 ```text
 index.html                  Offline browser workbench shell
 styles.css                  Responsive accessible presentation
+favicon.svg                 Local SVG favicon
 serve.mjs                   Zero-dependency local static server
 src/thermal-engine.js       Surface energy balance, MRT, WBGT proxy, grid, scenarios
 src/optimizer.js            Greedy benchmark, exact portfolio solver, Pareto frontier
