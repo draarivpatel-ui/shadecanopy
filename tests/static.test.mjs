@@ -130,10 +130,12 @@ test("HTML uses one local stylesheet", () => {
 // The only absolute URLs allowed in the page shell are first-party Open Graph and Twitter social metadata tags.
 const socialImageTags = /<meta (?:property="og:image"|name="twitter:image") content="https:\/\/aariv\.xyz\/shadecanopy\/docs\/preview-desktop\.png">/g;
 const firstPartySocialUrlTags = /<meta (?:property="og:(?:image|url)"|name="twitter:image") content="https:\/\/aariv\.xyz\/shadecanopy(?:\/[^"]*)?">/g;
+const canonicalLinkTag = /<link rel="canonical" href="https:\/\/aariv\.xyz\/shadecanopy\/" \/>/;
 
 test("HTML and CSS contain no external HTTP resource references", () => {
   assert.equal((html.match(socialImageTags) || []).length, 2, "social image tags must use the first-party preview PNG");
-  assert.equal(/https?:\/\//i.test(html.replace(firstPartySocialUrlTags, "")), false);
+  assert.equal((html.match(canonicalLinkTag) || []).length, 1, "canonical link must use the first-party page URL");
+  assert.equal(/https?:\/\//i.test(html.replace(firstPartySocialUrlTags, "").replace(canonicalLinkTag, "")), false);
   assert.equal(/https?:\/\//i.test(css), false);
 });
 
